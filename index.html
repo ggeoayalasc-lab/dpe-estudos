@@ -1,0 +1,3811 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#e8eef5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DPE" />
+  <title>DPE • Desempenho ENEM • V15</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0b1118;
+      --panel: #131c27;
+      --panel-2: #182231;
+      --panel-3: #1d2a3d;
+      --border: #28364d;
+      --text: #edf3fb;
+      --muted: #9eabc0;
+      --accent: #78a8ff;
+      --accent-2: #66d6c8;
+      --ok: #4fd08c;
+      --warn: #f6c86a;
+      --danger: #ff7a7a;
+      --shadow: 0 18px 45px rgba(0, 0, 0, 0.26);
+      --radius: 18px;
+      --radius-sm: 14px;
+      --focus: 0 0 0 3px rgba(120, 168, 255, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top right, rgba(120, 168, 255, 0.12), transparent 24%),
+        radial-gradient(circle at top left, rgba(102, 214, 200, 0.08), transparent 22%),
+        linear-gradient(180deg, #0a1119 0%, #0c121b 100%);
+    }
+
+    button, input, select, textarea { font: inherit; }
+    input, select, textarea {
+      width: 100%;
+      background: #0f1722;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 13px;
+      outline: none;
+      transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: rgba(120, 168, 255, 0.65);
+      box-shadow: var(--focus);
+    }
+    textarea { min-height: 88px; resize: vertical; }
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 14px;
+      cursor: pointer;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease, opacity .18s ease;
+    }
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+    button.primary {
+      background: linear-gradient(135deg, rgba(120,168,255,.22), rgba(102,214,200,.18));
+      border-color: rgba(120, 168, 255, 0.45);
+    }
+    button.ghost { background: transparent; }
+    button.warn { border-color: rgba(246, 200, 106, 0.4); }
+    button.danger { border-color: rgba(255, 122, 122, 0.45); color: #ffe4e4; }
+    button.compact { padding: 8px 10px; border-radius: 10px; font-size: .92rem; }
+
+    .app {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .title h1 {
+      margin: 0;
+      font-size: clamp(1.65rem, 2.5vw, 2.15rem);
+      letter-spacing: -0.03em;
+    }
+    .title p {
+      margin: 7px 0 0;
+      color: var(--muted);
+      max-width: 900px;
+      line-height: 1.45;
+    }
+    .title small {
+      display: inline-block;
+      margin-top: 10px;
+      color: #b7c3d7;
+      background: rgba(120, 168, 255, 0.08);
+      border: 1px solid rgba(120, 168, 255, 0.18);
+      padding: 7px 10px;
+      border-radius: 999px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .nav {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .nav button.active {
+      background: linear-gradient(135deg, rgba(120,168,255,.22), rgba(102,214,200,.10));
+      border-color: rgba(120, 168, 255, 0.42);
+    }
+    .panel {
+      background: linear-gradient(180deg, rgba(23,31,44,0.96), rgba(18,26,37,0.98));
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+    .panel h2, .panel h3 {
+      margin: 0 0 10px;
+      letter-spacing: -0.02em;
+    }
+    .panel h2 { font-size: 1.1rem; }
+    .panel h3 { font-size: 1rem; }
+    .subtext, .muted { color: var(--muted); line-height: 1.45; }
+    .subtext { margin-bottom: 12px; }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1.1fr 1.1fr 1fr 1fr 1.25fr auto;
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 16px;
+    }
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr auto auto;
+      gap: 10px;
+      align-items: end;
+      margin-top: 12px;
+    }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    .field label { font-size: .92rem; color: #d4def0; }
+    .field small { color: var(--muted); }
+
+    .banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(120, 168, 255, 0.12);
+      border: 1px solid rgba(120, 168, 255, 0.25);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .banner.show { display: flex; }
+    .banner strong { display: block; margin-bottom: 3px; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      padding: 16px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(17,24,34,.95), rgba(14,19,29,.98));
+      border: 1px solid rgba(255,255,255,0.06);
+      min-height: 124px;
+    }
+    .stat-card .eyebrow {
+      font-size: .82rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: #9fb2cc;
+      margin-bottom: 8px;
+    }
+    .stat-card .value {
+      font-size: clamp(1.55rem, 2vw, 2.1rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 5px;
+    }
+    .stat-card .note { color: var(--muted); line-height: 1.45; font-size: .93rem; }
+    .stat-card.ok { border-color: rgba(79, 208, 140, 0.25); }
+    .stat-card.warn { border-color: rgba(246, 200, 106, 0.3); }
+    .stat-card.danger { border-color: rgba(255, 122, 122, 0.3); }
+
+    .summary-row {
+      display: grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .subject-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .subject-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .subject-card header {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .subject-card strong { font-size: .98rem; }
+    .subject-card .mini { color: var(--muted); font-size: .9rem; }
+
+    .progress {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      overflow: hidden;
+      margin: 10px 0 8px;
+    }
+    .progress > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, rgba(120,168,255,0.95), rgba(102,214,200,0.95));
+      min-width: 2px;
+    }
+    .goal-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(246, 200, 106, 0.95);
+    }
+
+    .rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .rank-item {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .rank-item strong { display: block; margin-bottom: 5px; }
+    .rank-item .mini { color: var(--muted); font-size: .92rem; line-height: 1.42; }
+
+    .priority {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .82rem;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .priority::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: .95;
+    }
+    .priority.alta { color: #ffd0d0; background: rgba(255,122,122,.14); border-color: rgba(255,122,122,.28); }
+    .priority.media { color: #ffe7b2; background: rgba(246,200,106,.14); border-color: rgba(246,200,106,.28); }
+    .priority.baixa { color: #c9ffe6; background: rgba(79,208,140,.14); border-color: rgba(79,208,140,.28); }
+
+    .table-wrap {
+      overflow: auto;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.06);
+      background: rgba(12,17,25,0.45);
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 940px; }
+    th, td { padding: 12px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: rgba(19,28,39,0.98);
+      color: #c9d6e8;
+      font-weight: 600;
+      font-size: .92rem;
+    }
+    tbody tr:hover { background: rgba(255,255,255,0.03); }
+    td .action-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .empty {
+      padding: 28px 18px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .chart-card canvas {
+      width: 100%;
+      height: 290px;
+      display: block;
+    }
+    .chart-card .subtext { margin-bottom: 6px; }
+
+    .two-forms {
+      display: grid;
+      grid-template-columns: 1.3fr .9fr;
+      gap: 16px;
+    }
+
+    .footer-note {
+      margin-top: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: .92rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.06);
+      color: #d5e0f2;
+      font-size: .88rem;
+    }
+
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      min-width: 220px;
+      max-width: 420px;
+      background: rgba(14, 22, 32, 0.98);
+      border: 1px solid rgba(120, 168, 255, 0.24);
+      color: var(--text);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 12px 14px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity .22s ease, transform .22s ease;
+      z-index: 40;
+    }
+    .toast.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 1180px) {
+      .filters, .filter-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .summary-row, .grid-2, .grid-3, .two-forms { grid-template-columns: 1fr; }
+      .subject-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 760px) {
+      .app { padding: 14px; }
+      .stats-grid { grid-template-columns: 1fr; }
+      .filters, .filter-row, .grid-4 { grid-template-columns: 1fr; }
+      .actions, .nav { width: 100%; }
+      .actions > * , .nav > * { flex: 1 1 auto; }
+      .chart-card canvas { height: 250px; }
+      .banner { flex-direction: column; align-items: flex-start; }
+    }
+  
+
+    :root {
+      --bg: #dfe8f3;
+      --panel: #ffffff;
+      --panel-2: #eef4fa;
+      --panel-3: #e9eff6;
+      --border: #c4d3e2;
+      --text: #14283c;
+      --muted: #5a6d81;
+      --accent: #116ec9;
+      --accent-2: #ff5b8a;
+      --ok: #1f9d67;
+      --warn: #c68a00;
+      --danger: #ca4f4f;
+      --shadow: 0 24px 48px rgba(18, 42, 69, .12), 0 4px 0 rgba(255,255,255,.7) inset;
+      --focus: 0 0 0 3px rgba(17, 110, 201, 0.16);
+      --radius: 24px;
+      --radius-sm: 16px;
+    }
+
+    body {
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(17, 110, 201, .12), transparent 24%),
+        radial-gradient(circle at top right, rgba(255, 91, 138, .10), transparent 18%),
+        linear-gradient(180deg, #e8eef5 0%, #dfe8f3 48%, #e7eef6 100%);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 1260px;
+      padding: 0 22px 40px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      margin: 0 -22px 20px;
+      padding: 0 22px;
+      background: rgba(248, 251, 255, .86);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(150, 172, 194, .55);
+      box-shadow: 0 8px 24px rgba(18, 42, 69, .06);
+    }
+    .topbar-shell {
+      max-width: 1260px;
+      margin: 0 auto;
+      min-height: 86px;
+      padding: 16px 0;
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 52px;
+      height: 52px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #0f4277;
+      background: linear-gradient(180deg, #ffffff, #dfefff);
+      border: 1px solid #c4daed;
+      box-shadow: 0 24px 48px rgba(18, 42, 69, .12), 0 4px 0 rgba(255,255,255,.7) inset;
+      flex: 0 0 auto;
+    }
+    .eyebrow-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: .88rem;
+      color: #0b57a0;
+      background: linear-gradient(180deg, #e7f2ff, #d9ebff);
+      border: 1px solid #c0daf3;
+    }
+    .title h1 {
+      margin: 0;
+      font-size: clamp(1.7rem, 2.8vw, 2.35rem);
+      letter-spacing: -0.03em;
+      color: #14283c;
+    }
+    .title p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      max-width: 820px;
+      line-height: 1.55;
+    }
+    .title small {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      color: #35546f;
+      background: linear-gradient(180deg, #ffffff, #ebf2f9);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    button, input, select, textarea { font: inherit; }
+    input, select, textarea {
+      width: 100%;
+      background: linear-gradient(180deg, #ffffff, #f4f8fc);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 13px;
+      outline: none;
+      transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+    }
+    input::placeholder, textarea::placeholder { color: #7e92a7; }
+    input:focus, select:focus, textarea:focus {
+      border-color: rgba(17, 110, 201, 0.55);
+      box-shadow: var(--focus);
+      background: #fff;
+    }
+    textarea { min-height: 88px; resize: vertical; }
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, #ffffff, #eef4fa);
+      color: var(--text);
+      border-radius: 18px;
+      padding: 11px 15px;
+      cursor: pointer;
+      font-weight: 800;
+      box-shadow: 0 8px 18px rgba(18, 42, 69, .06);
+      transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, background .16s ease;
+    }
+    button:hover { transform: translateY(-1px); box-shadow: 0 12px 24px rgba(18, 42, 69, .08); }
+    button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+    button.primary {
+      color: #fff;
+      border-color: transparent;
+      background: linear-gradient(180deg, #1d86e6, #116ec9);
+      box-shadow: 0 12px 20px rgba(17, 110, 201, .18);
+    }
+    button.ghost { background: linear-gradient(180deg, #ffffff, #eef3f8); }
+    button.warn {
+      background: linear-gradient(180deg, #fff4cf, #ffe7a7);
+      border-color: #e0c96d;
+      color: #6b4f00;
+    }
+    button.danger {
+      background: linear-gradient(180deg, #fff0f0, #ffdede);
+      border-color: rgba(202, 79, 79, 0.36);
+      color: #8c2d2d;
+    }
+    button.compact {
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: .92rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .nav {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 18px 0 16px;
+    }
+    .nav button {
+      height: 48px;
+      padding: 0 18px;
+      border-radius: 999px;
+      font-weight: 900;
+    }
+    .nav button.active {
+      color: #111827;
+      border-color: #2d7ed1;
+      box-shadow: 0 0 0 2px rgba(17,110,201,.14), 0 18px 30px rgba(17,110,201,.12);
+      background: linear-gradient(180deg, #ffffff, #dcecff);
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(245,249,253,.98));
+      border: 1px solid rgba(153, 175, 197, .65);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+    .panel h2, .panel h3 {
+      margin: 0 0 10px;
+      letter-spacing: -0.02em;
+      color: #14283c;
+    }
+    .panel h2 { font-size: 1.12rem; }
+    .panel h3 { font-size: 1rem; }
+    .subtext, .muted, .footer-note, .field small { color: var(--muted); line-height: 1.55; }
+    .field label {
+      font-size: .92rem;
+      color: #35546f;
+      font-weight: 800;
+    }
+
+    .banner {
+      background: linear-gradient(180deg, #e7f2ff, #d9ebff);
+      border: 1px solid #c0daf3;
+      border-radius: 18px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .stats-grid { gap: 16px; }
+    .stat-card {
+      padding: 18px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, #ffffff, #eef4fa);
+      border: 1px solid rgba(159, 181, 201, .75);
+      min-height: 126px;
+      box-shadow: 0 18px 40px rgba(18, 42, 69, .10);
+    }
+    .stat-card .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      text-transform: none;
+      letter-spacing: 0;
+      color: #0b57a0;
+      background: #edf5ff;
+      border: 1px solid #d3e5f5;
+      margin-bottom: 10px;
+      font-weight: 800;
+    }
+    .stat-card .value { color: #14283c; }
+    .stat-card .note { color: var(--muted); }
+    .stat-card.ok { border-color: rgba(31, 157, 103, 0.30); }
+    .stat-card.warn { border-color: rgba(198, 138, 0, 0.32); }
+    .stat-card.danger { border-color: rgba(202, 79, 79, 0.28); }
+
+    .subject-card, .rank-item {
+      background: linear-gradient(180deg, #ffffff, #eef4fa);
+      border: 1px solid rgba(159, 181, 201, .75);
+      border-radius: 22px;
+      box-shadow: 0 18px 40px rgba(18, 42, 69, .07);
+    }
+    .subject-card strong, .rank-item strong { color: #14283c; }
+    .subject-card .mini, .rank-item .mini { color: var(--muted); }
+    .progress {
+      background: #d8e2ec;
+      border: 1px solid rgba(130, 155, 180, .22);
+      height: 12px;
+    }
+    .progress > span {
+      background: linear-gradient(90deg, rgba(17,110,201,0.95), rgba(255,91,138,0.85));
+    }
+    .goal-line { background: rgba(198, 138, 0, 0.95); }
+
+    .priority {
+      border-color: transparent;
+      font-weight: 800;
+    }
+    .priority.alta { color: #9d3030; background: #ffe9e9; border-color: #f2c0c0; }
+    .priority.media { color: #8b6200; background: #fff4cf; border-color: #ecd792; }
+    .priority.baixa { color: #136545; background: #e8f8ef; border-color: #bde3cf; }
+
+    .table-wrap {
+      overflow: auto;
+      border-radius: 20px;
+      border: 1px solid rgba(159, 181, 201, .70);
+      background: linear-gradient(180deg, #ffffff, #f4f8fc);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.8);
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 940px; }
+    th, td {
+      padding: 12px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(196, 211, 226, .75);
+      vertical-align: top;
+      color: #14283c;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: rgba(248, 251, 255, 0.98);
+      color: #35546f;
+      font-weight: 800;
+      font-size: .92rem;
+      box-shadow: inset 0 -1px 0 rgba(196, 211, 226, .8);
+    }
+    tbody tr:hover { background: rgba(17,110,201,0.035); }
+
+    .chart-card canvas {
+      width: 100%;
+      height: 290px;
+      display: block;
+      background: linear-gradient(180deg, rgba(255,255,255,.48), rgba(237,243,249,.48));
+      border-radius: 18px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffffff, #ebf2f9);
+      border: 1px solid var(--border);
+      color: #35546f;
+      font-size: .88rem;
+      font-weight: 700;
+    }
+
+    .toast {
+      background: linear-gradient(180deg, #ffffff, #f4f8fc);
+      border: 1px solid rgba(17, 110, 201, 0.18);
+      color: var(--text);
+      border-radius: 16px;
+      box-shadow: 0 22px 38px rgba(18, 42, 69, .16);
+    }
+
+    .empty { color: var(--muted); }
+
+    @media (max-width: 1180px) {
+      .topbar-shell { align-items: flex-start; }
+      .filters, .filter-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .summary-row, .grid-2, .grid-3, .two-forms { grid-template-columns: 1fr; }
+      .subject-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 760px) {
+      .app { padding: 0 14px 28px; }
+      .topbar { margin: 0 -14px 16px; padding: 0 14px; }
+      .brand-wrap { align-items: flex-start; }
+      .brand-mark { width: 46px; height: 46px; border-radius: 16px; }
+      .actions, .nav { width: 100%; }
+      .actions > *, .nav > * { flex: 1 1 auto; }
+      .stats-grid { grid-template-columns: 1fr; }
+      .filters, .filter-row, .grid-4 { grid-template-columns: 1fr; }
+      .chart-card canvas { height: 250px; }
+      .banner { flex-direction: column; align-items: flex-start; }
+    }
+
+  
+
+    .alert-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+      padding: 16px 18px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(247,250,254,0.94));
+      box-shadow: var(--shadow-soft);
+    }
+    .alert-strip.neutral { border-color: rgba(94,116,154,0.18); }
+    .alert-strip.medium {
+      border-color: rgba(224, 170, 53, 0.32);
+      background: linear-gradient(180deg, rgba(255,250,240,0.98), rgba(255,246,226,0.95));
+    }
+    .alert-strip.high {
+      border-color: rgba(217, 89, 89, 0.28);
+      background: linear-gradient(180deg, rgba(255,245,245,0.98), rgba(255,236,236,0.95));
+    }
+    .alert-text { color: var(--muted-strong); margin-top: 4px; }
+    .scanner-panel {
+      margin-top: 18px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(249,251,255,0.96));
+    }
+    .scanner-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .scanner-actions { display: flex; gap: 10px; align-items: center; }
+    .scanner-disclaimer {
+      margin-top: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: rgba(120, 168, 255, 0.08);
+      border: 1px solid rgba(120, 168, 255, 0.14);
+      color: var(--muted-strong);
+      font-size: 0.93rem;
+      line-height: 1.5;
+    }
+    .scanner-placeholder {
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px dashed rgba(94,116,154,0.28);
+      background: rgba(246, 249, 254, 0.88);
+      color: var(--muted-strong);
+      line-height: 1.6;
+    }
+    .scanner-report {
+      margin-top: 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(31, 41, 55, 0.08);
+      background: rgba(255,255,255,0.96);
+      padding: 18px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+    }
+    .scanner-report.high {
+      border-color: rgba(217, 89, 89, 0.28);
+      background: linear-gradient(180deg, rgba(255,247,247,0.98), rgba(255,241,241,0.96));
+    }
+    .scanner-report.medium {
+      border-color: rgba(224, 170, 53, 0.26);
+      background: linear-gradient(180deg, rgba(255,252,245,0.98), rgba(255,247,232,0.95));
+    }
+    .scanner-report.neutral {
+      border-color: rgba(84, 142, 109, 0.22);
+      background: linear-gradient(180deg, rgba(246,255,250,0.98), rgba(240,250,246,0.96));
+    }
+    .scanner-topline {
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-bottom: 12px;
+    }
+    .scanner-title { font-size: 1.05rem; font-weight: 800; color: var(--text-strong); }
+    .scanner-meta { color: var(--muted); font-size: 0.92rem; }
+    .scanner-chip-row {
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      margin: 12px 0 14px;
+    }
+    .scanner-chip {
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      border: 1px solid rgba(31,41,55,0.08);
+      background: rgba(255,255,255,0.88);
+      color: var(--text-strong);
+    }
+    .scanner-chip.alerta { border-color: rgba(217,89,89,0.24); background: rgba(255,240,240,0.98); }
+    .scanner-chip.atencao { border-color: rgba(224,170,53,0.22); background: rgba(255,247,229,0.98); }
+    .scanner-chip.ok { border-color: rgba(84,142,109,0.22); background: rgba(239,249,243,0.98); }
+    .scanner-columns {
+      display:grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+    }
+    .scanner-block {
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(248,250,255,0.9);
+      border: 1px solid rgba(94,116,154,0.12);
+    }
+    .scanner-block h3 {
+      margin: 0 0 8px;
+      font-size: 0.98rem;
+    }
+    .scanner-list {
+      margin: 0;
+      padding-left: 18px;
+      line-height: 1.6;
+      color: var(--text-strong);
+    }
+    .scanner-list li + li { margin-top: 6px; }
+    .scanner-kpis {
+      display:grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .scanner-kpi {
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid rgba(94,116,154,0.12);
+    }
+    .scanner-kpi .label { display:block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; }
+    .scanner-kpi strong { font-size: 1rem; color: var(--text-strong); }
+    @media (max-width: 820px) {
+      .alert-strip { flex-direction: column; align-items: stretch; }
+      .scanner-columns { grid-template-columns: 1fr; }
+    }
+
+  
+    .topbar-shell {
+      position: relative;
+      flex-wrap: nowrap;
+      align-items: flex-start;
+    }
+    .brand-wrap-clean {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .brand-mark-word {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      font-size: .95rem;
+      letter-spacing: .06em;
+    }
+    .title h1 {
+      max-width: 720px;
+      font-size: clamp(2.2rem, 4.4vw, 3.35rem);
+      line-height: .98;
+    }
+    .title p {
+      max-width: 720px;
+      margin-top: 10px;
+    }
+    .header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 12px;
+    }
+    .topbar-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      flex: 0 0 auto;
+    }
+    .icon-btn {
+      width: 48px;
+      height: 48px;
+      min-width: 48px;
+      display: inline-grid;
+      place-items: center;
+      border-radius: 16px;
+      padding: 0;
+      font-size: 1.12rem;
+      font-weight: 900;
+    }
+    .icon-btn.small {
+      width: 42px;
+      height: 42px;
+      min-width: 42px;
+      border-radius: 14px;
+      font-size: 1rem;
+    }
+    .menu-shell {
+      position: relative;
+    }
+    .quick-menu {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: min(280px, calc(100vw - 28px));
+      padding: 10px;
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(244,248,252,.98));
+      border: 1px solid rgba(153, 175, 197, .7);
+      box-shadow: 0 24px 48px rgba(18, 42, 69, .18);
+      z-index: 80;
+    }
+    .quick-menu:not(.hidden) {
+      display: grid;
+      gap: 8px;
+    }
+    .quick-menu .menu-item {
+      width: 100%;
+      justify-content: flex-start;
+      text-align: left;
+      border-radius: 14px;
+      box-shadow: none;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffffff, #ebf2f9);
+      border: 1px solid var(--border);
+      color: #35546f;
+      font-size: .86rem;
+      font-weight: 800;
+    }
+    .status-pill.sync-on {
+      background: linear-gradient(180deg, #eefbf5, #e0f7ec);
+      border-color: rgba(31, 157, 103, .24);
+      color: #176949;
+    }
+    .status-pill.sync-pending {
+      background: linear-gradient(180deg, #fff9ed, #fff1cf);
+      border-color: rgba(198, 138, 0, .28);
+      color: #7a5600;
+    }
+    .status-pill.sync-off {
+      background: linear-gradient(180deg, #f6f9fc, #edf3f8);
+      color: #5a6d81;
+    }
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 35, .24);
+      backdrop-filter: blur(2px);
+      z-index: 70;
+    }
+    .settings-drawer {
+      position: fixed;
+      top: 0;
+      right: -430px;
+      width: min(420px, calc(100vw - 16px));
+      height: 100vh;
+      background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(246,249,253,.98));
+      border-left: 1px solid rgba(153, 175, 197, .65);
+      box-shadow: -18px 0 48px rgba(18, 42, 69, .18);
+      z-index: 85;
+      transition: right .22s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .settings-drawer.active {
+      right: 0;
+    }
+    .drawer-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 20px 14px;
+      border-bottom: 1px solid rgba(196, 211, 226, .8);
+    }
+    .drawer-head h2 {
+      margin: 0;
+      color: #14283c;
+      font-size: 1.15rem;
+    }
+    .drawer-head p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .drawer-body {
+      padding: 18px 20px 24px;
+      overflow: auto;
+      display: grid;
+      gap: 16px;
+    }
+    .settings-section {
+      background: linear-gradient(180deg, #ffffff, #eef4fa);
+      border: 1px solid rgba(159, 181, 201, .65);
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: 0 18px 40px rgba(18, 42, 69, .08);
+    }
+    .settings-section h3 {
+      margin: 0 0 8px;
+      color: #14283c;
+      font-size: 1rem;
+    }
+    .settings-subtext {
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    .device-grid {
+      display: grid;
+      gap: 10px;
+    }
+    .device-option {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      text-align: left;
+      border-radius: 18px;
+    }
+    .device-option strong {
+      color: #14283c;
+      font-size: .98rem;
+    }
+    .device-option span {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: .9rem;
+    }
+    .device-option.active {
+      border-color: #2d7ed1;
+      box-shadow: 0 0 0 2px rgba(17,110,201,.12), 0 18px 30px rgba(17,110,201,.10);
+      background: linear-gradient(180deg, #ffffff, #dcecff);
+    }
+    .toggle-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      font-weight: 800;
+      color: #14283c;
+      margin-bottom: 12px;
+    }
+    .toggle-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: #116ec9;
+      flex: 0 0 auto;
+    }
+    .sync-card {
+      display: grid;
+      gap: 12px;
+    }
+    .sync-note {
+      margin-top: 2px;
+      padding: 12px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #ffffff, #edf3f8);
+      border: 1px solid rgba(196, 211, 226, .85);
+      color: #5a6d81;
+      line-height: 1.5;
+      font-size: .92rem;
+    }
+    .sync-note.ok {
+      background: linear-gradient(180deg, #eefbf5, #e0f7ec);
+      border-color: rgba(31, 157, 103, .22);
+      color: #176949;
+    }
+    .sync-note.warn {
+      background: linear-gradient(180deg, #fff9ed, #fff1cf);
+      border-color: rgba(198, 138, 0, .26);
+      color: #7a5600;
+    }
+    .settings-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .chart-card.wide {
+      grid-column: 1 / -1;
+    }
+    .chart-card.wide .pie-layout {
+      display: grid;
+      grid-template-columns: minmax(260px, 420px) 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+    .chart-card.wide .pie-layout canvas {
+      max-width: 100%;
+      margin: 0 auto;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffffff, #ebf2f9);
+      border: 1px solid rgba(196, 211, 226, .9);
+      color: #35546f;
+      font-size: .84rem;
+      font-weight: 700;
+    }
+    .legend-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      display: inline-block;
+      flex: 0 0 auto;
+    }
+    body[data-device-profile="iphone11"] .app,
+    body[data-device-profile="iphone11"] .topbar-shell {
+      max-width: 414px;
+    }
+    body[data-device-profile="tablet"] .app,
+    body[data-device-profile="tablet"] .topbar-shell {
+      max-width: 920px;
+    }
+    body[data-device-profile="notebook"] .app,
+    body[data-device-profile="notebook"] .topbar-shell {
+      max-width: 1260px;
+    }
+    @media (max-width: 980px) {
+      .topbar-shell {
+        flex-wrap: wrap;
+      }
+      .topbar-toolbar {
+        width: 100%;
+        justify-content: flex-end;
+      }
+    }
+    @media (max-width: 760px) {
+      .header-meta {
+        gap: 6px;
+      }
+      .status-pill, .title small {
+        font-size: .8rem;
+      }
+      .topbar-toolbar {
+        justify-content: flex-start;
+      }
+      .icon-btn {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        border-radius: 14px;
+      }
+      .settings-drawer {
+        width: min(100vw, 420px);
+      }
+      .chart-card.wide .pie-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-shell">
+        <div class="brand-wrap brand-wrap-clean">
+          <div class="brand-mark brand-mark-word">DPE</div>
+          <div class="title">
+            <h1>DPE | Desempenho ENEM</h1>
+            <p>Questões, redações, simulados, metas e vigilância contra hiperfoco em uma leitura limpa e estratégica.</p>
+            <div class="header-meta">
+              <small id="pwaStatus">Modo local ativo. Instalação como app fica disponível quando aberto em ambiente compatível.</small>
+              <span id="syncMiniStatus" class="status-pill sync-off">Sincronização: local</span>
+              <span id="deviceMiniStatus" class="status-pill">Perfil: notebook</span>
+            </div>
+          </div>
+        </div>
+        <div class="topbar-toolbar">
+          <button id="installBtn" class="primary hidden">Instalar app</button>
+          <div class="menu-shell">
+            <button id="menuBtn" class="icon-btn" aria-label="Menu" aria-expanded="false">☰</button>
+            <div id="quickMenu" class="quick-menu hidden">
+              <button id="tdahScanBtnTop" class="menu-item">TDAH scanner</button>
+              <button id="exportBtn" class="menu-item">Exportar backup</button>
+              <button id="exportCsvBtn" class="menu-item">Exportar resumo CSV</button>
+              <button id="importBtn" class="menu-item">Importar backup</button>
+            </div>
+          </div>
+          <button id="settingsBtn" class="icon-btn" aria-label="Configurações">⚙️</button>
+          <input id="importFile" type="file" accept="application/json" class="hidden" />
+        </div>
+      </div>
+    </header>
+
+    <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+    <aside id="settingsDrawer" class="settings-drawer" aria-hidden="true">
+      <div class="drawer-head">
+        <div>
+          <h2>Configurações</h2>
+          <p>Formato de tela e sincronização entre dispositivos.</p>
+        </div>
+        <button id="closeSettingsBtn" class="icon-btn small" aria-label="Fechar">✕</button>
+      </div>
+      <div class="drawer-body">
+        <section class="settings-section">
+          <h3>Formato de tela</h3>
+          <div class="settings-subtext">Use esta visualização para simular como o app vai se comportar no seu iPhone 11, no Galaxy Tab S10 FE+ e no notebook.</div>
+          <div class="device-grid">
+            <button type="button" class="device-option" data-device-profile="iphone11">
+              <strong>iPhone 11</strong>
+              <span>compacto e vertical</span>
+            </button>
+            <button type="button" class="device-option" data-device-profile="tablet">
+              <strong>Tablet S10 FE+</strong>
+              <span>mais área para painel e tabelas</span>
+            </button>
+            <button type="button" class="device-option" data-device-profile="notebook">
+              <strong>Notebook</strong>
+              <span>visão ampla de dashboard</span>
+            </button>
+          </div>
+          <div id="deviceProfileInfo" class="sync-note">Perfil atual: notebook.</div>
+        </section>
+
+        <section class="settings-section">
+          <h3>Sincronização entre celular, tablet e notebook</h3>
+          <div class="settings-subtext">Nesta versão a nuvem já vem configurada. Você só precisa informar e-mail e senha para criar a conta, entrar e sincronizar.</div>
+          <div class="sync-card">
+            <label class="toggle-row">
+              <input id="syncEnabled" type="checkbox" />
+              <span>Ativar sincronização por e-mail</span>
+            </label>
+            <div class="field">
+              <label for="syncEmail">E-mail principal</label>
+              <input id="syncEmail" type="email" placeholder="voce@exemplo.com" />
+            </div>
+            <div class="field">
+              <label for="syncPassword">Senha</label>
+              <input id="syncPassword" type="password" placeholder="mínimo de 6 caracteres" />
+            </div>
+            <div class="field">
+              <label for="syncProvider">Estratégia de sincronização</label>
+              <select id="syncProvider">
+                <option value="supabase">Supabase</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="syncProjectUrl">Project URL</label>
+              <input id="syncProjectUrl" type="text" readonly />
+            </div>
+            <div class="field">
+              <label for="syncPublishableKey">Publishable key</label>
+              <input id="syncPublishableKey" type="text" readonly />
+            </div>
+            <div id="syncStatusMessage" class="sync-note">A nuvem deve aparecer como pronta nesta versão.</div>
+            <div id="syncDetailMessage" class="sync-note"></div>
+            <div class="settings-actions" style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button id="authSignupBtn" class="primary" type="button">Criar conta</button>
+              <button id="authSigninBtn" class="secondary" type="button">Entrar</button>
+              <button id="authSignoutBtn" class="secondary" type="button">Sair</button>
+              <button id="syncNowBtn" class="secondary" type="button">Sincronizar agora</button>
+              <button id="pullRemoteBtn" class="secondary" type="button">Baixar nuvem</button>
+              <button id="pushRemoteBtn" class="secondary" type="button">Enviar para nuvem</button>
+              <button id="saveSettingsBtn" class="secondary" type="button">Salvar preferências</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <nav class="nav">
+      <button class="nav-btn active" data-screen="painel">Painel</button>
+      <button class="nav-btn" data-screen="lancamentos">Lançamentos</button>
+      <button class="nav-btn" data-screen="historico">Histórico</button>
+      <button class="nav-btn" data-screen="metas">Metas e dados</button>
+    </nav>
+
+    <section class="panel" style="margin-bottom:16px;">
+      <h2>Filtros estratégicos</h2>
+      <div class="subtext">Tudo abaixo mexe no painel e nas tabelas. Isso ajuda a enxergar onde você está patinando em determinado período, origem ou matéria.</div>
+      <div class="filters">
+        <div class="field">
+          <label for="filterStart">Data inicial</label>
+          <input id="filterStart" type="date" />
+        </div>
+        <div class="field">
+          <label for="filterEnd">Data final</label>
+          <input id="filterEnd" type="date" />
+        </div>
+        <div class="field">
+          <label for="filterSubject">Matéria</label>
+          <select id="filterSubject"></select>
+        </div>
+        <div class="field">
+          <label for="filterOrigin">Origem</label>
+          <input id="filterOrigin" type="text" placeholder="ENEM, UFU, apostila..." />
+        </div>
+        <div class="field">
+          <label for="filterSearch">Busca livre</label>
+          <input id="filterSearch" type="text" placeholder="conteúdo, subconteúdo, tema..." />
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button id="clearFiltersBtn" class="ghost">Limpar filtros</button>
+        </div>
+      </div>
+      <div class="preset-row">
+        <button class="compact preset-btn" data-range="7">Últimos 7 dias</button>
+        <button class="compact preset-btn" data-range="30">Últimos 30 dias</button>
+        <button class="compact preset-btn" data-range="90">Últimos 90 dias</button>
+        <button class="compact preset-btn" data-range="all">Tudo</button>
+        <span class="pill" id="activeFilterInfo">Sem filtros especiais</span>
+      </div>
+    </section>
+
+    <section id="tdahAlertBar" class="alert-strip neutral">
+      <div>
+        <strong id="tdahAlertTitle">Scanner em espera</strong>
+        <div id="tdahAlertText" class="alert-text">Ainda não há dados suficientes para vigiar padrões de hiperfoco ou negligência.</div>
+      </div>
+      <button id="tdahScanBtnAlert" class="compact">TDAH scanner</button>
+    </section>
+
+    <section id="painel" class="screen active">
+      <div class="stats-grid">
+        <div class="stat-card ok">
+          <div class="eyebrow">Taxa global</div>
+          <div id="statRate" class="value">0%</div>
+          <div id="statRateNote" class="note">Sem dados ainda.</div>
+        </div>
+        <div class="stat-card">
+          <div class="eyebrow">Questões resolvidas</div>
+          <div id="statQuestions" class="value">0</div>
+          <div id="statQuestionsNote" class="note">Total de questões filtradas.</div>
+        </div>
+        <div class="stat-card warn">
+          <div class="eyebrow">Metas batidas</div>
+          <div id="statGoals" class="value">0/0</div>
+          <div id="statGoalsNote" class="note">Matérias no alvo.</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="eyebrow">Foco urgente</div>
+          <div id="statUrgent" class="value">0</div>
+          <div id="statUrgentNote" class="note">Conteúdos com prioridade alta.</div>
+        </div>
+        <div class="stat-card">
+          <div class="eyebrow">Melhor matéria</div>
+          <div id="statBest" class="value">-</div>
+          <div id="statBestNote" class="note">Sem dados.</div>
+        </div>
+        <div class="stat-card">
+          <div class="eyebrow">Pior matéria</div>
+          <div id="statWorst" class="value">-</div>
+          <div id="statWorstNote" class="note">Sem dados.</div>
+        </div>
+        <div class="stat-card">
+          <div class="eyebrow">Tendência</div>
+          <div id="statTrend" class="value">-</div>
+          <div id="statTrendNote" class="note">Comparação recente.</div>
+        </div>
+        <div class="stat-card">
+          <div class="eyebrow">Redação e simulados</div>
+          <div id="statEssayMock" class="value">0 / 0</div>
+          <div id="statEssayMockNote" class="note">Média da redação e número de simulados.</div>
+        </div>
+      </div>
+
+      <div class="summary-row">
+        <div class="panel">
+          <h2>Mapa por matéria</h2>
+          <div class="subtext">A barra mostra a taxa de acerto da matéria. A linha amarela marca a meta que você definiu.</div>
+          <div id="subjectGrid" class="subject-grid"></div>
+        </div>
+        <div class="panel">
+          <h2>Ranking de fraquezas</h2>
+          <div class="subtext">Aqui mora o perigo: conteúdos com baixa taxa, volume relevante e distância da meta.</div>
+          <div id="weaknessList" class="rank-list"></div>
+        </div>
+      </div>
+
+      <div class="panel scanner-panel">
+        <div class="scanner-head">
+          <div>
+            <h2>TDAH scanner</h2>
+            <div class="subtext">Leitura vigilante dos últimos 21 dias. Ele cruza necessidade real de estudo com o que você de fato estudou para procurar sinais de hiperfoco, estudo por preferência e negligência de matérias críticas.</div>
+          </div>
+          <div class="scanner-actions">
+            <button id="tdahScanBtnSecondary" class="primary">TDAH scanner</button>
+          </div>
+        </div>
+        <div class="scanner-disclaimer">Observação: este scanner não faz diagnóstico de TDAH. Ele detecta padrões de estudo compatíveis com armadilhas frequentes em quem tende a estudar por interesse, recompensa imediata ou hiperfoco.</div>
+        <div id="tdahScannerPlaceholder" class="scanner-placeholder">Clique em <strong>TDAH scanner</strong> para gerar um relatório breve com alerta de hiperfoco, viés de preferência e sugestão prática de seguimento.</div>
+        <div id="tdahScannerReport" class="scanner-report hidden"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel chart-card">
+          <h2>Taxa por matéria x meta</h2>
+          <div class="subtext">Comparação direta entre seu desempenho e a régua desejada.</div>
+          <canvas id="subjectChart"></canvas>
+        </div>
+        <div class="panel chart-card">
+          <h2>Evolução recente de acertos</h2>
+          <div class="subtext">Taxa diária dos lançamentos filtrados.</div>
+          <canvas id="timelineChart"></canvas>
+        </div>
+        <div class="panel chart-card">
+          <h2>Redações</h2>
+          <div class="subtext">Linha de evolução dos totais de redação.</div>
+          <canvas id="essayChart"></canvas>
+        </div>
+        <div class="panel chart-card">
+          <h2>Simulados</h2>
+          <div class="subtext">Comparação percentual por área, focando no que anda te puxando para baixo.</div>
+          <canvas id="mockChart"></canvas>
+        </div>
+        <div class="panel chart-card wide">
+          <h2>Erros por matéria</h2>
+          <div class="subtext">Gráfico circular para enxergar rapidamente onde os erros estão se acumulando.</div>
+          <div class="pie-layout">
+            <canvas id="distributionChart"></canvas>
+            <div id="distributionLegend" class="chart-legend"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="lancamentos" class="screen">
+      <div class="grid-2">
+        <div class="panel">
+          <div id="recordBanner" class="banner">
+            <div>
+              <strong>Modo edição de questões</strong>
+              <div class="muted">Você está alterando um lançamento existente.</div>
+            </div>
+            <button id="cancelRecordEdit" class="compact ghost">Cancelar</button>
+          </div>
+          <h2>Questões por matéria</h2>
+          <div class="subtext">Estrutura central: matéria → conteúdo → subconteúdo opcional → total → acertos → erros. O peso por dificuldade influencia as análises agregadas.</div>
+          <form id="recordForm" class="grid-2">
+            <div class="field">
+              <label for="regDate">Data</label>
+              <input id="regDate" type="date" required />
+            </div>
+            <div class="field">
+              <label for="regSubject">Matéria</label>
+              <select id="regSubject" required></select>
+            </div>
+            <div class="field">
+              <label for="regContent">Conteúdo</label>
+              <input id="regContent" type="text" placeholder="Ex.: Embriologia" required />
+            </div>
+            <div class="field">
+              <label for="regSubcontent">Subconteúdo (opcional)</label>
+              <input id="regSubcontent" type="text" placeholder="Ex.: Folhetos embrionários" />
+            </div>
+            <div class="field">
+              <label for="regTotal">Quantidade de questões</label>
+              <input id="regTotal" type="number" min="1" step="1" required />
+            </div>
+            <div class="field">
+              <label for="regCorrect">Acertos</label>
+              <input id="regCorrect" type="number" min="0" step="1" required />
+            </div>
+            <div class="field">
+              <label for="regErrors">Erros</label>
+              <input id="regErrors" type="number" min="0" step="1" readonly />
+            </div>
+            <div class="field">
+              <label for="regDifficulty">Peso da dificuldade</label>
+              <select id="regDifficulty">
+                <option value="1">1 • Fácil</option>
+                <option value="2">2 • Média</option>
+                <option value="3">3 • Difícil</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="regOrigin">Origem da questão</label>
+              <input id="regOrigin" type="text" placeholder="ENEM, UFU, UNIMONTES, Hospital Questiona..." />
+            </div>
+            <div class="field">
+              <label for="regNotes">Observações</label>
+              <textarea id="regNotes" placeholder="Macete, erro recorrente, observação útil..."></textarea>
+            </div>
+            <div class="field">
+              <label>&nbsp;</label>
+              <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="submit" id="saveRecordBtn" class="primary">Salvar lançamento</button>
+                <button type="button" id="resetRecordBtn" class="ghost">Limpar</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div id="essayBanner" class="banner">
+            <div>
+              <strong>Modo edição de redação</strong>
+              <div class="muted">Você está alterando uma redação já lançada.</div>
+            </div>
+            <button id="cancelEssayEdit" class="compact ghost">Cancelar</button>
+          </div>
+          <h2>Redação</h2>
+          <div class="subtext">Cada competência vai de 0 a 200, como no ENEM. O total fecha em 1000.</div>
+          <form id="essayForm" class="grid-2">
+            <div class="field">
+              <label for="essayDate">Data</label>
+              <input id="essayDate" type="date" required />
+            </div>
+            <div class="field">
+              <label for="essayExam">Banca / prova</label>
+              <input id="essayExam" type="text" placeholder="ENEM, correção do cursinho..." />
+            </div>
+            <div class="field" style="grid-column:1 / -1;">
+              <label for="essayTheme">Tema</label>
+              <input id="essayTheme" type="text" placeholder="Tema da redação" required />
+            </div>
+            <div class="field"><label for="essayC1">Competência 1</label><input id="essayC1" type="number" min="0" max="200" step="40" required /></div>
+            <div class="field"><label for="essayC2">Competência 2</label><input id="essayC2" type="number" min="0" max="200" step="40" required /></div>
+            <div class="field"><label for="essayC3">Competência 3</label><input id="essayC3" type="number" min="0" max="200" step="40" required /></div>
+            <div class="field"><label for="essayC4">Competência 4</label><input id="essayC4" type="number" min="0" max="200" step="40" required /></div>
+            <div class="field"><label for="essayC5">Competência 5</label><input id="essayC5" type="number" min="0" max="200" step="40" required /></div>
+            <div class="field">
+              <label>Total</label>
+              <div class="pill" style="height:46px;">Pontuação: <strong id="essayTotal">0</strong>/1000</div>
+            </div>
+            <div class="field" style="grid-column:1 / -1;">
+              <label for="essayComments">Comentários</label>
+              <textarea id="essayComments" placeholder="Comentário do corretor, falha recorrente, tese ruim, repertório forte..."></textarea>
+            </div>
+            <div class="field" style="grid-column:1 / -1;">
+              <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="submit" id="saveEssayBtn" class="primary">Salvar redação</button>
+                <button type="button" id="resetEssayBtn" class="ghost">Limpar</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:16px;">
+        <div id="mockBanner" class="banner">
+          <div>
+            <strong>Modo edição de simulado</strong>
+            <div class="muted">Você está alterando um simulado já lançado.</div>
+          </div>
+          <button id="cancelMockEdit" class="compact ghost">Cancelar</button>
+        </div>
+        <h2>Simulados</h2>
+        <div class="subtext">Registre qual simulado foi feito e distribua o resultado por área. O app calcula erros automaticamente.</div>
+        <form id="mockForm">
+          <div class="grid-3">
+            <div class="field">
+              <label for="mockDate">Data</label>
+              <input id="mockDate" type="date" required />
+            </div>
+            <div class="field">
+              <label for="mockName">Nome do simulado</label>
+              <input id="mockName" type="text" placeholder="Ex.: Simulado SAS 03" required />
+            </div>
+            <div class="field">
+              <label for="mockComments">Comentários</label>
+              <input id="mockComments" type="text" placeholder="Cansada, prova boa, tempo ruim..." />
+            </div>
+          </div>
+          <div class="grid-4" style="margin-top:14px;">
+            <div class="panel" style="padding:14px; background:rgba(255,255,255,.03);">
+              <h3>Humanas</h3>
+              <div class="field"><label for="mockHumanasTotal">Total</label><input id="mockHumanasTotal" type="number" min="0" step="1" required /></div>
+              <div class="field"><label for="mockHumanasCorrect">Acertos</label><input id="mockHumanasCorrect" type="number" min="0" step="1" required /></div>
+              <div class="field"><label for="mockHumanasErrors">Erros</label><input id="mockHumanasErrors" type="number" min="0" step="1" readonly /></div>
+            </div>
+            <div class="panel" style="padding:14px; background:rgba(255,255,255,.03);">
+              <h3>Linguagens</h3>
+              <div class="field"><label for="mockLinguagensTotal">Total</label><input id="mockLinguagensTotal" type="number" min="0" step="1" required /></div>
+              <div class="field"><label for="mockLinguagensCorrect">Acertos</label><input id="mockLinguagensCorrect" type="number" min="0" step="1" required /></div>
+              <div class="field"><label for="mockLinguagensErrors">Erros</label><input id="mockLinguagensErrors" type="number" min="0" step="1" readonly /></div>
+            </div>
+            <div class="panel" style="padding:14px; background:rgba(255,255,255,.03);">
+              <h3>Matemática</h3>
+              <div class="field"><label for="mockMatematicaTotal">Total</label><input id="mockMatematicaTotal" type="number" min="0" step="1" required /></div>
+              <div class="field"><label for="mockMatematicaCorrect">Acertos</label><input id="mockMatematicaCorrect" type="number" min="0" step="1" required /></div>
+              <div class="field"><label for="mockMatematicaErrors">Erros</label><input id="mockMatematicaErrors" type="number" min="0" step="1" readonly /></div>
+            </div>
+            <div class="panel" style="padding:14px; background:rgba(255,255,255,.03);">
+              <h3>Naturezas</h3>
+              <div class="field"><label for="mockNaturezasTotal">Total</label><input id="mockNaturezasTotal" type="number" min="0" step="1" required /></div>
+              <div class="field"><label for="mockNaturezasCorrect">Acertos</label><input id="mockNaturezasCorrect" type="number" min="0" step="1" required /></div>
+              <div class="field"><label for="mockNaturezasErrors">Erros</label><input id="mockNaturezasErrors" type="number" min="0" step="1" readonly /></div>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+            <button type="submit" id="saveMockBtn" class="primary">Salvar simulado</button>
+            <button type="button" id="resetMockBtn" class="ghost">Limpar</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="historico" class="screen">
+      <div class="grid-2">
+        <div class="panel">
+          <h2>Lançamentos de questões</h2>
+          <div class="subtext">Agora com edição e exclusão. Se errar um número, não precisa rezar para o HTML ter piedade.</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Matéria</th>
+                  <th>Conteúdo</th>
+                  <th>Subconteúdo</th>
+                  <th>Total</th>
+                  <th>Acertos</th>
+                  <th>Erros</th>
+                  <th>Taxa</th>
+                  <th>Dific.</th>
+                  <th>Origem</th>
+                  <th>Prioridade</th>
+                  <th>Ação</th>
+                </tr>
+              </thead>
+              <tbody id="recordsTable"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Redações</h2>
+          <div class="subtext">Tema, banca, competências e comentários, tudo na mesma trilha.</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Tema</th>
+                  <th>Banca/prova</th>
+                  <th>C1</th>
+                  <th>C2</th>
+                  <th>C3</th>
+                  <th>C4</th>
+                  <th>C5</th>
+                  <th>Total</th>
+                  <th>Comentários</th>
+                  <th>Ação</th>
+                </tr>
+              </thead>
+              <tbody id="essaysTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:16px;">
+        <h2>Simulados</h2>
+        <div class="subtext">Cada linha já mostra acertos, erros e total por área.</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Simulado</th>
+                <th>Humanas</th>
+                <th>Linguagens</th>
+                <th>Matemática</th>
+                <th>Naturezas</th>
+                <th>Total geral</th>
+                <th>Comentários</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="mocksTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="metas" class="screen">
+      <div class="grid-2">
+        <div class="panel">
+          <h2>Metas por matéria</h2>
+          <div class="subtext">A meta alimenta o painel, o indicador automático de prioridade e o ranking de fraquezas.</div>
+          <div id="goalsGrid" class="grid-2"></div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+            <button id="saveGoalsBtn" class="primary">Salvar metas</button>
+            <button id="restoreGoalsBtn" class="ghost">Restaurar metas padrão</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Backup, instalação e próximos passos</h2>
+          <div class="rank-list">
+            <div class="rank-item">
+              <strong>Backup JSON</strong>
+              <div class="mini">Leva tudo: questões, redações, simulados e metas. É a ponte atual entre celular e tablet.</div>
+            </div>
+            <div class="rank-item">
+              <strong>Resumo CSV</strong>
+              <div class="mini">Exporta uma visão resumida para planilha, caso você queira olhar fora do app sem transformar isso em rotina obrigatória.</div>
+            </div>
+            <div class="rank-item">
+              <strong>Modo instalável</strong>
+              <div class="mini">A base PWA já está preparada. Para instalar como app, abra os arquivos em ambiente compatível, não em <code>file://</code>.</div>
+            </div>
+            <div class="rank-item">
+              <strong>APK depois</strong>
+              <div class="mini">Depois que esta V2 passar no teste real, o caminho natural é empacotar em APK sem refazer a lógica.</div>
+            </div>
+          </div>
+          <div class="footer-note">Resumo sincero: a V2 está pronta para uso diário e para teste de ergonomia. O APK vem depois, quando a experiência estiver firme.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'desempenho_estudos_v15';
+    const LEGACY_KEY = 'desempenho_estudos_v2';
+    const SUBJECTS = ['Biologia', 'Química', 'Física', 'Matemática', 'Literatura', 'Espanhol', 'Português', 'Sociologia', 'Geografia', 'Filosofia', 'História'];
+    const SUPABASE_EMBEDDED = {
+      projectUrl: 'https://vjdwryfantopbpzjvozm.supabase.co',
+      publishableKey: 'sb_publishable_b8OQwLLvXcu89g2YXYR15g_h8UCemkH'
+    };
+    const DEFAULT_GOALS = {
+      'Biologia': 75,
+      'Química': 72,
+      'Física': 68,
+      'Matemática': 70,
+      'Literatura': 78,
+      'Espanhol': 82,
+      'Português': 78,
+      'Sociologia': 80,
+      'Geografia': 77,
+      'Filosofia': 78,
+      'História': 78
+    };
+
+    let deferredInstallPrompt = null;
+    let editing = { record: null, essay: null, mock: null };
+    const currentFilters = { start: '', end: '', subject: 'Todas', origin: '', search: '' };
+    const state = loadState();
+
+    function loadState() {
+      const base = { version: 5, records: [], essays: [], mocks: [], goals: { ...DEFAULT_GOALS }, settings: defaultSettings(), meta: { updatedAt: new Date().toISOString() } };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return normalizeState({ ...base, ...parsed });
+        }
+        const legacyRaw = localStorage.getItem(LEGACY_KEY);
+        if (legacyRaw) {
+          const legacy = JSON.parse(legacyRaw);
+          const migrated = normalizeState({
+            ...base,
+            records: Array.isArray(legacy.records) ? legacy.records : [],
+            essays: Array.isArray(legacy.essays) ? legacy.essays : [],
+            mocks: Array.isArray(legacy.mocks) ? legacy.mocks : [],
+            goals: { ...DEFAULT_GOALS, ...(legacy.goals || {}) }
+          });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+          return migrated;
+        }
+      } catch (error) {
+        console.error(error);
+      }
+      return normalizeState(base);
+    }
+
+    function normalizeState(data) {
+      return {
+        version: 5,
+        records: (Array.isArray(data.records) ? data.records : []).map(normalizeRecord),
+        essays: (Array.isArray(data.essays) ? data.essays : []).map(normalizeEssay),
+        mocks: (Array.isArray(data.mocks) ? data.mocks : []).map(normalizeMock),
+        goals: { ...DEFAULT_GOALS, ...(data.goals || {}) },
+        settings: normalizeSettings(data.settings),
+        meta: { updatedAt: data?.meta?.updatedAt || new Date().toISOString() }
+      };
+    }
+
+    function normalizeRecord(item) {
+      const total = Math.max(0, Number(item?.total || 0));
+      const correct = clamp(Number(item?.correct || 0), 0, total || Number(item?.correct || 0));
+      return {
+        id: item?.id || uid(),
+        date: item?.date || today(),
+        subject: item?.subject || SUBJECTS[0],
+        content: item?.content || '',
+        subcontent: item?.subcontent || '',
+        total,
+        correct,
+        errors: Math.max(total - correct, 0),
+        difficulty: clamp(Number(item?.difficulty || 1), 1, 3),
+        origin: item?.origin || '',
+        notes: item?.notes || ''
+      };
+    }
+
+    function normalizeEssay(item) {
+      const c1 = clamp(Number(item?.c1 || 0), 0, 200);
+      const c2 = clamp(Number(item?.c2 || 0), 0, 200);
+      const c3 = clamp(Number(item?.c3 || 0), 0, 200);
+      const c4 = clamp(Number(item?.c4 || 0), 0, 200);
+      const c5 = clamp(Number(item?.c5 || 0), 0, 200);
+      return {
+        id: item?.id || uid(),
+        date: item?.date || today(),
+        theme: item?.theme || '',
+        exam: item?.exam || '',
+        c1, c2, c3, c4, c5,
+        total: c1 + c2 + c3 + c4 + c5,
+        comments: item?.comments || ''
+      };
+    }
+
+    function normalizeArea(area) {
+      const total = Math.max(0, Number(area?.total || 0));
+      const correct = clamp(Number(area?.correct || 0), 0, total || Number(area?.correct || 0));
+      return { total, correct, errors: Math.max(total - correct, 0) };
+    }
+
+    function normalizeMock(item) {
+      const areas = item?.areas ? item.areas : {
+        humanas: item?.humanas || {},
+        linguagens: item?.linguagens || {},
+        matematica: item?.matematica || {},
+        naturezas: item?.naturezas || {}
+      };
+      return {
+        id: item?.id || uid(),
+        date: item?.date || today(),
+        name: item?.name || '',
+        comments: item?.comments || '',
+        areas: {
+          humanas: normalizeArea(areas.humanas),
+          linguagens: normalizeArea(areas.linguagens),
+          matematica: normalizeArea(areas.matematica),
+          naturezas: normalizeArea(areas.naturezas)
+        }
+      };
+    }
+
+    function persistLocalStateOnly(updateMeta = true) {
+      if (updateMeta) state.meta.updatedAt = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function saveState(options = {}) {
+      persistLocalStateOnly(true);
+      if (!options.skipRemote) {
+        const sync = getEffectiveSyncSettings();
+        if (sync.enabled && sync.provider === 'supabase' && syncRuntime.user?.id) queueRemoteSync(options.reason || 'auto');
+      }
+    }
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    function today() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function shiftDate(base, days) {
+      const d = new Date(base + 'T12:00:00');
+      d.setDate(d.getDate() + days);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDateBR(value) {
+      if (!value) return '-';
+      const [y, m, d] = value.split('-');
+      if (!y || !m || !d) return value;
+      return `${d}/${m}/${y}`;
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(Math.max(Number(value) || 0, min), max);
+    }
+
+    function escapeHtml(value) {
+      return String(value || '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function percent(value, digits = 0) {
+      if (!isFinite(value)) return '0%';
+      return `${Number(value).toFixed(digits)}%`;
+    }
+
+    function weightedParts(record) {
+      const weight = Number(record.difficulty || 1);
+      return {
+        weightedCorrect: (Number(record.correct) || 0) * weight,
+        weightedTotal: (Number(record.total) || 0) * weight,
+        total: Number(record.total) || 0,
+        correct: Number(record.correct) || 0,
+        errors: Number(record.errors) || 0
+      };
+    }
+
+    function computeRate(weightedCorrect, weightedTotal) {
+      return weightedTotal ? (weightedCorrect / weightedTotal) * 100 : 0;
+    }
+
+    function computePriority(rate, goal) {
+      if (rate < goal - 10) return 'alta';
+      if (rate < goal) return 'media';
+      return 'baixa';
+    }
+
+    function priorityLabel(priority) {
+      return priority === 'alta' ? 'Prioridade alta' : priority === 'media' ? 'Prioridade média' : 'Prioridade baixa';
+    }
+
+
+    const scannerUi = { revealed: false };
+
+    let supabaseClient = null;
+    let supabaseAuthSubscription = null;
+    let syncQueueTimer = null;
+    const syncRuntime = {
+      clientFingerprint: '',
+      user: null,
+      lastSyncAt: '',
+      lastError: '',
+      status: 'local'
+    };
+
+    const DEVICE_PROFILES = {
+      iphone11: { label: 'iPhone 11', description: 'visual compacto' },
+      tablet: { label: 'Tablet S10 FE+', description: 'visual intermediário' },
+      notebook: { label: 'Notebook', description: 'visual amplo' }
+    };
+
+    function defaultSettings() {
+      return {
+        deviceProfile: 'notebook',
+        sync: {
+          enabled: true,
+          email: '',
+          provider: 'supabase',
+          projectUrl: SUPABASE_EMBEDDED.projectUrl,
+          publishableKey: SUPABASE_EMBEDDED.publishableKey
+        }
+      };
+    }
+
+    function normalizeSettings(settings) {
+      const base = defaultSettings();
+      return {
+        deviceProfile: ['iphone11', 'tablet', 'notebook'].includes(settings?.deviceProfile) ? settings.deviceProfile : base.deviceProfile,
+        sync: {
+          enabled: settings?.sync?.enabled === undefined ? base.sync.enabled : Boolean(settings?.sync?.enabled),
+          email: settings?.sync?.email || '',
+          provider: 'supabase',
+          projectUrl: settings?.sync?.projectUrl || base.sync.projectUrl,
+          publishableKey: settings?.sync?.publishableKey || base.sync.publishableKey
+        }
+      };
+    }
+
+    function getEffectiveSyncSettings() {
+      const normalized = normalizeSettings(state.settings || defaultSettings());
+      const raw = normalized.sync || defaultSettings().sync;
+      return {
+        enabled: raw.enabled === undefined ? true : Boolean(raw.enabled),
+        email: (raw.email || '').trim(),
+        provider: 'supabase',
+        projectUrl: (raw.projectUrl || SUPABASE_EMBEDDED.projectUrl || '').trim(),
+        publishableKey: (raw.publishableKey || SUPABASE_EMBEDDED.publishableKey || '').trim(),
+        hasLibrary: Boolean(window.supabase && typeof window.supabase.createClient === 'function')
+      };
+    }
+
+    function syncStatusDescriptor() {
+      const sync = getEffectiveSyncSettings();
+      if (!sync.enabled) {
+        return {
+          badgeText: 'Sincronização: local',
+          badgeClass: 'sync-off',
+          message: 'Sincronização desligada. Os dados ficam apenas neste dispositivo.',
+          messageClass: '',
+          detail: 'Nenhum login ativo.',
+          detailClass: ''
+        };
+      }
+      if (!sync.projectUrl || !sync.publishableKey) {
+        return {
+          badgeText: 'Sincronização: incompleta',
+          badgeClass: 'sync-pending',
+          message: 'Configuração do Supabase ausente.',
+          messageClass: 'warn',
+          detail: 'Project URL ou Publishable key ausentes.',
+          detailClass: 'warn'
+        };
+      }
+      if (!sync.hasLibrary) {
+        return {
+          badgeText: 'Sincronização: biblioteca ausente',
+          badgeClass: 'sync-pending',
+          message: 'A biblioteca do Supabase não carregou.',
+          messageClass: 'warn',
+          detail: 'Abra o HTML com internet ativa.',
+          detailClass: 'warn'
+        };
+      }
+      if (syncRuntime.status === 'syncing') {
+        return {
+          badgeText: 'Sincronização: enviando',
+          badgeClass: 'sync-pending',
+          message: 'Falando com a nuvem agora.',
+          messageClass: '',
+          detail: 'Processando sincronização.',
+          detailClass: ''
+        };
+      }
+      if (syncRuntime.status === 'error') {
+        return {
+          badgeText: 'Sincronização: erro',
+          badgeClass: 'sync-pending',
+          message: syncRuntime.lastError || 'Erro ao sincronizar.',
+          messageClass: 'warn',
+          detail: 'Revise e-mail, senha ou conexão.',
+          detailClass: 'warn'
+        };
+      }
+      if (syncRuntime.user?.email) {
+        return {
+          badgeText: `Sync: ${syncRuntime.user.email}`,
+          badgeClass: 'sync-on',
+          message: 'Conta conectada. Alterações novas são enviadas automaticamente.',
+          messageClass: 'ok',
+          detail: syncRuntime.lastSyncAt ? `Última sincronização: ${new Date(syncRuntime.lastSyncAt).toLocaleString('pt-BR')}.` : 'Ainda sem sincronização concluída nesta sessão.',
+          detailClass: syncRuntime.lastSyncAt ? 'ok' : ''
+        };
+      }
+      return {
+        badgeText: 'Sincronização: pronta',
+        badgeClass: 'sync-pending',
+        message: 'A nuvem já está configurada neste app. Informe e-mail e senha para começar.',
+        messageClass: '',
+        detail: 'Project URL e Publishable key já vieram embutidos nesta versão.',
+        detailClass: ''
+      };
+    }
+
+    function applyDeviceProfile(profile, persist = false) {
+      const chosen = DEVICE_PROFILES[profile] ? profile : 'notebook';
+      document.body.setAttribute('data-device-profile', chosen);
+      if (persist) {
+        state.settings.deviceProfile = chosen;
+        saveState({ skipRemote: true });
+      }
+      document.querySelectorAll('.device-option').forEach(button => button.classList.toggle('active', button.dataset.deviceProfile === chosen));
+      const info = document.getElementById('deviceProfileInfo');
+      if (info) info.textContent = `Perfil atual: ${DEVICE_PROFILES[chosen].label}.`;
+      const badge = document.getElementById('deviceMiniStatus');
+      if (badge) badge.textContent = `Perfil: ${DEVICE_PROFILES[chosen].label}`;
+    }
+
+    function renderSettingsPanel() {
+      const settings = normalizeSettings(state.settings || defaultSettings());
+      const sync = getEffectiveSyncSettings();
+      const syncEnabled = document.getElementById('syncEnabled');
+      const syncEmail = document.getElementById('syncEmail');
+      const syncProvider = document.getElementById('syncProvider');
+      const syncProjectUrl = document.getElementById('syncProjectUrl');
+      const syncPublishableKey = document.getElementById('syncPublishableKey');
+      if (syncEnabled) syncEnabled.checked = Boolean(sync.enabled);
+      if (syncEmail) syncEmail.value = sync.email || '';
+      if (syncProvider) syncProvider.value = 'supabase';
+      if (syncProjectUrl) {
+        syncProjectUrl.value = sync.projectUrl || '';
+        syncProjectUrl.readOnly = true;
+      }
+      if (syncPublishableKey) {
+        syncPublishableKey.value = sync.publishableKey || '';
+        syncPublishableKey.readOnly = true;
+      }
+      applyDeviceProfile(settings.deviceProfile || 'notebook');
+      updateSyncUi();
+    }
+
+    function updateSyncUi() {
+      const descriptor = syncStatusDescriptor();
+      const mini = document.getElementById('syncMiniStatus');
+      if (mini) {
+        mini.className = `status-pill ${descriptor.badgeClass}`;
+        mini.textContent = descriptor.badgeText;
+      }
+      const statusMessage = document.getElementById('syncStatusMessage');
+      if (statusMessage) {
+        statusMessage.className = `sync-note ${descriptor.messageClass || ''}`.trim();
+        statusMessage.textContent = descriptor.message || '';
+      }
+      const detailMessage = document.getElementById('syncDetailMessage');
+      if (detailMessage) {
+        detailMessage.className = `sync-note ${descriptor.detailClass || ''}`.trim();
+        detailMessage.textContent = descriptor.detail || '';
+      }
+    }
+
+    function openSettingsDrawer() {
+      document.getElementById('settingsDrawer').classList.add('active');
+      document.getElementById('drawerBackdrop').classList.remove('hidden');
+      document.getElementById('settingsDrawer').setAttribute('aria-hidden', 'false');
+      closeQuickMenu();
+      renderSettingsPanel();
+    }
+
+    function closeSettingsDrawer() {
+      document.getElementById('settingsDrawer').classList.remove('active');
+      document.getElementById('drawerBackdrop').classList.add('hidden');
+      document.getElementById('settingsDrawer').setAttribute('aria-hidden', 'true');
+    }
+
+    function toggleQuickMenu() {
+      const menu = document.getElementById('quickMenu');
+      const btn = document.getElementById('menuBtn');
+      const opening = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !opening);
+      btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+    }
+
+    function closeQuickMenu() {
+      const menu = document.getElementById('quickMenu');
+      const btn = document.getElementById('menuBtn');
+      if (!menu) return;
+      menu.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function saveAppSettings() {
+      state.settings = normalizeSettings({
+        deviceProfile: document.body.getAttribute('data-device-profile') || 'notebook',
+        sync: {
+          enabled: document.getElementById('syncEnabled').checked,
+          email: document.getElementById('syncEmail').value.trim(),
+          provider: 'supabase',
+          projectUrl: SUPABASE_EMBEDDED.projectUrl,
+          publishableKey: SUPABASE_EMBEDDED.publishableKey
+        }
+      });
+      saveState({ skipRemote: true });
+      renderSettingsPanel();
+      closeSettingsDrawer();
+      showToast('Preferências salvas.');
+    }
+
+    async function ensureSupabaseClient() {
+      const sync = getEffectiveSyncSettings();
+      if (!sync.enabled) {
+        syncRuntime.status = 'local';
+        updateSyncUi();
+        return null;
+      }
+      if (!sync.projectUrl || !sync.publishableKey) {
+        syncRuntime.status = 'awaiting_config';
+        updateSyncUi();
+        return null;
+      }
+      if (!sync.hasLibrary) {
+        syncRuntime.status = 'error';
+        syncRuntime.lastError = 'A biblioteca do Supabase não carregou neste ambiente.';
+        updateSyncUi();
+        return null;
+      }
+      const fingerprint = `${sync.projectUrl}|${sync.publishableKey}`;
+      if (supabaseClient && syncRuntime.clientFingerprint === fingerprint) return supabaseClient;
+      supabaseClient = window.supabase.createClient(sync.projectUrl, sync.publishableKey, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      });
+      syncRuntime.clientFingerprint = fingerprint;
+      if (supabaseAuthSubscription && typeof supabaseAuthSubscription.unsubscribe === 'function') {
+        supabaseAuthSubscription.unsubscribe();
+      }
+      const listener = supabaseClient.auth.onAuthStateChange((_event, session) => {
+        syncRuntime.user = session?.user || null;
+        syncRuntime.status = session?.user ? 'connected' : 'awaiting_login';
+        if (session?.user?.email) {
+          state.settings.sync.email = session.user.email;
+          persistLocalStateOnly(false);
+        }
+        updateSyncUi();
+      });
+      supabaseAuthSubscription = listener?.data?.subscription || listener?.subscription || null;
+      const sessionResponse = await supabaseClient.auth.getSession();
+      const session = sessionResponse?.data?.session || null;
+      syncRuntime.user = session?.user || null;
+      syncRuntime.status = session?.user ? 'connected' : 'awaiting_login';
+      updateSyncUi();
+      return supabaseClient;
+    }
+
+    async function fetchRemoteRow() {
+      const client = await ensureSupabaseClient();
+      if (!client) throw new Error('Sincronização ainda não configurada.');
+      const userResponse = await client.auth.getUser();
+      const user = userResponse?.data?.user || null;
+      if (!user) throw new Error('Faça login para sincronizar.');
+      syncRuntime.user = user;
+      const response = await client.from('user_state').select('user_id, email, state, updated_at').eq('user_id', user.id).maybeSingle();
+      if (response.error) throw response.error;
+      return response.data || null;
+    }
+
+    function applyRemoteState(remoteState, remoteEmail) {
+      const currentSync = getEffectiveSyncSettings();
+      const normalized = normalizeState(remoteState || {});
+      normalized.settings = normalizeSettings({
+        ...normalized.settings,
+        sync: {
+          ...normalized.settings?.sync,
+          enabled: true,
+          email: remoteEmail || currentSync.email || '',
+          provider: 'supabase',
+          projectUrl: currentSync.projectUrl,
+          publishableKey: currentSync.publishableKey
+        }
+      });
+      Object.keys(state).forEach(key => delete state[key]);
+      Object.assign(state, normalized);
+      persistLocalStateOnly(false);
+      renderSettingsPanel();
+      renderAll();
+    }
+
+    async function pushRemoteState(reason = 'manual', silent = false) {
+      const client = await ensureSupabaseClient();
+      if (!client) throw new Error('Sincronização ainda não configurada.');
+      const userResponse = await client.auth.getUser();
+      const user = userResponse?.data?.user || null;
+      if (!user) throw new Error('Faça login para sincronizar.');
+      syncRuntime.user = user;
+      persistLocalStateOnly(true);
+      syncRuntime.status = 'syncing';
+      updateSyncUi();
+      const snapshot = normalizeState(JSON.parse(JSON.stringify(state)));
+      snapshot.settings = normalizeSettings({
+        ...snapshot.settings,
+        sync: {
+          ...snapshot.settings.sync,
+          enabled: true,
+          provider: 'supabase',
+          email: user.email || snapshot.settings?.sync?.email || '',
+          projectUrl: getEffectiveSyncSettings().projectUrl,
+          publishableKey: getEffectiveSyncSettings().publishableKey
+        }
+      });
+      const { error } = await client.from('user_state').upsert({
+        user_id: user.id,
+        email: user.email || snapshot.settings?.sync?.email || '',
+        state: snapshot,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id' });
+      if (error) throw error;
+      syncRuntime.lastSyncAt = new Date().toISOString();
+      syncRuntime.lastError = '';
+      syncRuntime.status = 'connected';
+      updateSyncUi();
+      if (!silent) showToast(reason === 'manual' ? 'Dados sincronizados com a nuvem.' : 'Alterações enviadas para a nuvem.');
+    }
+
+    async function pullRemoteState(silent = false) {
+      const row = await fetchRemoteRow();
+      if (!row || !row.state) {
+        await pushRemoteState('manual', true);
+        if (!silent) showToast('Não havia dados remotos. O app enviou sua base local para a nuvem.');
+        return;
+      }
+      applyRemoteState(row.state, row.email);
+      syncRuntime.lastSyncAt = row.updated_at || new Date().toISOString();
+      syncRuntime.lastError = '';
+      syncRuntime.status = 'connected';
+      updateSyncUi();
+      if (!silent) showToast('Dados baixados da nuvem.');
+    }
+
+    async function syncNow(options = {}) {
+      const prefer = options.prefer || 'smart';
+      try {
+        const row = await fetchRemoteRow();
+        const localTs = new Date(state?.meta?.updatedAt || 0).getTime() || 0;
+        const remoteTs = new Date(row?.updated_at || 0).getTime() || 0;
+        if (!row) {
+          await pushRemoteState('manual', Boolean(options.silent));
+          return;
+        }
+        if (prefer === 'pull' || (prefer === 'smart' && remoteTs > localTs + 1500)) {
+          await pullRemoteState(Boolean(options.silent));
+          return;
+        }
+        await pushRemoteState(options.reason || 'manual', Boolean(options.silent));
+      } catch (error) {
+        syncRuntime.lastError = error?.message || String(error);
+        syncRuntime.status = 'error';
+        updateSyncUi();
+        if (!options.silent) showToast(syncRuntime.lastError);
+      }
+    }
+
+    function queueRemoteSync(reason = 'auto') {
+      clearTimeout(syncQueueTimer);
+      syncQueueTimer = setTimeout(() => syncNow({ reason, silent: reason !== 'manual' }), 800);
+    }
+
+    async function signUpSync() {
+      try {
+        const email = document.getElementById('syncEmail')?.value?.trim();
+        const password = document.getElementById('syncPassword')?.value || '';
+        if (!email) return showToast('Informe o e-mail para criar a conta.');
+        if (password.length < 6) return showToast('Use uma senha com pelo menos 6 caracteres.');
+        const client = await ensureSupabaseClient();
+        if (!client) return showToast(syncRuntime.lastError || 'A sincronização não ficou pronta neste ambiente.');
+        const { data, error } = await client.auth.signUp({ email, password });
+        if (error) throw error;
+        if (data?.session?.user) {
+          syncRuntime.user = data.session.user;
+          state.settings.sync.email = data.session.user.email || email;
+          persistLocalStateOnly(false);
+          await syncNow({ reason: 'manual', silent: true });
+          showToast('Conta criada e conectada.');
+        } else {
+          showToast('Conta criada. Se o projeto exigir confirmação por e-mail, confirme e depois clique em Entrar.');
+        }
+        updateSyncUi();
+      } catch (error) {
+        syncRuntime.lastError = error?.message || String(error);
+        syncRuntime.status = 'error';
+        updateSyncUi();
+        showToast(syncRuntime.lastError);
+      }
+    }
+
+    async function signInSync() {
+      try {
+        const email = document.getElementById('syncEmail')?.value?.trim();
+        const password = document.getElementById('syncPassword')?.value || '';
+        if (!email) return showToast('Informe o e-mail da sincronização.');
+        if (!password) return showToast('Digite a senha para entrar.');
+        const client = await ensureSupabaseClient();
+        if (!client) return showToast(syncRuntime.lastError || 'A sincronização não ficou pronta neste ambiente.');
+        const { data, error } = await client.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        syncRuntime.user = data?.user || data?.session?.user || null;
+        state.settings.sync.email = syncRuntime.user?.email || email;
+        persistLocalStateOnly(false);
+        await syncNow({ reason: 'manual', silent: true });
+        showToast('Sincronização conectada.');
+        updateSyncUi();
+      } catch (error) {
+        syncRuntime.lastError = error?.message || String(error);
+        syncRuntime.status = 'error';
+        updateSyncUi();
+        showToast(syncRuntime.lastError);
+      }
+    }
+
+    async function signOutSync() {
+      try {
+        const client = await ensureSupabaseClient();
+        if (!client) return showToast('Sincronização local. Nada para desconectar.');
+        const { error } = await client.auth.signOut();
+        if (error) throw error;
+        syncRuntime.user = null;
+        syncRuntime.status = 'awaiting_login';
+        updateSyncUi();
+        showToast('Conta desconectada.');
+      } catch (error) {
+        showToast(error?.message || String(error));
+      }
+    }
+
+    function bindSupabaseButtons() {
+      const pairs = [
+        ['authSignupBtn', signUpSync],
+        ['authSigninBtn', signInSync],
+        ['authSignoutBtn', signOutSync],
+        ['syncNowBtn', () => syncNow({ reason: 'manual' })],
+        ['pullRemoteBtn', () => pullRemoteState(false).catch(error => { syncRuntime.lastError = error?.message || String(error); syncRuntime.status = 'error'; updateSyncUi(); showToast(syncRuntime.lastError); })],
+        ['pushRemoteBtn', () => pushRemoteState('manual', false).catch(error => { syncRuntime.lastError = error?.message || String(error); syncRuntime.status = 'error'; updateSyncUi(); showToast(syncRuntime.lastError); })]
+      ];
+      pairs.forEach(([id, handler]) => {
+        const el = document.getElementById(id);
+        if (el && !el.dataset.bound) {
+          el.dataset.bound = '1';
+          el.addEventListener('click', handler);
+        }
+      });
+    }
+
+    async function bootSupabaseSync() {
+      try {
+        state.settings = normalizeSettings(state.settings || defaultSettings());
+        state.settings.sync.projectUrl = SUPABASE_EMBEDDED.projectUrl;
+        state.settings.sync.publishableKey = SUPABASE_EMBEDDED.publishableKey;
+        state.settings.sync.provider = 'supabase';
+        if (state.settings.sync.enabled !== true) state.settings.sync.enabled = true;
+        persistLocalStateOnly(false);
+        await ensureSupabaseClient();
+        bindSupabaseButtons();
+        updateSyncUi();
+        window.addEventListener('focus', () => {
+          if (syncRuntime.user?.id) syncNow({ reason: 'manual', silent: true });
+        });
+      } catch (error) {
+        syncRuntime.lastError = error?.message || String(error);
+        syncRuntime.status = 'error';
+        updateSyncUi();
+      }
+    }
+
+    function daysSince(dateValue) {
+      if (!dateValue) return null;
+      const ms = new Date(today() + 'T12:00:00') - new Date(dateValue + 'T12:00:00');
+      return Math.max(0, Math.round(ms / 86400000));
+    }
+
+    function lastDateFrom(items) {
+      if (!items.length) return null;
+      return items.slice().sort((a, b) => b.date.localeCompare(a.date))[0].date;
+    }
+
+    function buildScannerAnalysis() {
+      const allRecords = state.records.slice().sort((a, b) => a.date.localeCompare(b.date));
+      const allEssays = state.essays.slice();
+      const allMocks = state.mocks.slice();
+      const windowDays = 21;
+      const recentStart = shiftDate(today(), -(windowDays - 1));
+      let recentRecords = allRecords.filter(record => record.date >= recentStart);
+      let windowLabel = `últimos ${windowDays} dias`;
+      if (recentRecords.length < 5) {
+        recentRecords = allRecords.slice(-12);
+        windowLabel = 'histórico recente disponível';
+      }
+
+      if (!allRecords.length) {
+        return {
+          level: 'neutral',
+          title: 'Sem base suficiente para vigiar padrão',
+          alertTitle: 'Scanner em espera',
+          alertText: 'Registre alguns blocos de questões antes de procurar hiperfoco ou negligência estratégica.',
+          html: `<div class="scanner-topline"><div><div class="scanner-title">Sem base suficiente para vigiar padrão</div><div class="scanner-meta">O scanner precisa de alguns lançamentos para comparar necessidade x comportamento real.</div></div><span class="scanner-chip ok">Sem alerta forte</span></div><div class="scanner-block"><ul class="scanner-list"><li>Cadastre pelo menos 5 blocos de questões em dias diferentes.</li><li>Inclua matéria, conteúdo, origem e peso de dificuldade.</li><li>Depois rode o scanner para avaliar sinais de hiperfoco e negligência.</li></ul></div>`
+        };
+      }
+
+      const totalRecentQuestions = recentRecords.reduce((sum, record) => sum + Number(record.total || 0), 0);
+      const subjectRows = SUBJECTS.map(subject => {
+        const recentSubjectRecords = recentRecords.filter(record => record.subject === subject);
+        const historicalSubjectRecords = allRecords.filter(record => record.subject === subject);
+        const weightedCorrect = recentSubjectRecords.reduce((sum, record) => sum + weightedParts(record).weightedCorrect, 0);
+        const weightedTotal = recentSubjectRecords.reduce((sum, record) => sum + weightedParts(record).weightedTotal, 0);
+        const total = recentSubjectRecords.reduce((sum, record) => sum + Number(record.total || 0), 0);
+        const correct = recentSubjectRecords.reduce((sum, record) => sum + Number(record.correct || 0), 0);
+        const errors = recentSubjectRecords.reduce((sum, record) => sum + Number(record.errors || 0), 0);
+        const rate = computeRate(weightedCorrect, weightedTotal);
+        const goal = Number(state.goals[subject] || 70);
+        const share = totalRecentQuestions ? total / totalRecentQuestions : 0;
+        const lastDate = lastDateFrom(historicalSubjectRecords);
+        const idleDays = lastDate ? daysSince(lastDate) : 999;
+        let needScore = Math.max(goal - rate, 0);
+        if (total === 0) needScore += recentRecords.length >= 8 ? 12 : 3;
+        needScore += Math.min(errors, 40) * 0.18;
+        if (idleDays >= 14) needScore += 8;
+        else if (idleDays >= 7) needScore += 4;
+        return {
+          subject,
+          total,
+          correct,
+          errors,
+          rate,
+          goal,
+          share,
+          idleDays,
+          needScore,
+          belowGoal: total > 0 ? rate < goal - 6 : recentRecords.length >= 8,
+          healthy: total > 0 && rate >= goal - 3
+        };
+      });
+
+      const studiedSubjects = subjectRows.filter(item => item.total > 0).sort((a, b) => b.share - a.share);
+      const favorite = studiedSubjects[0] || null;
+      const second = studiedSubjects[1] || null;
+      const topTwoShare = (favorite?.share || 0) + (second?.share || 0);
+      const needRanking = subjectRows.slice().sort((a, b) => b.needScore - a.needScore);
+      const neglected = needRanking.filter(item => item.needScore >= 10 && (item.total === 0 || item.share <= 0.08 || item.idleDays >= 10)).slice(0, 3);
+      const strongVolumeShare = subjectRows.filter(item => item.healthy).reduce((sum, item) => sum + item.share, 0);
+      const contentRows = aggregateContents(recentRecords).sort((a, b) => b.total - a.total);
+      const topContent = contentRows[0] || null;
+      const topContentShare = topContent && totalRecentQuestions ? topContent.total / totalRecentQuestions : 0;
+      const neglectedCritical = neglected.filter(item => item.needScore >= 14 || item.idleDays >= 14);
+
+      let hyperfocusScore = 0;
+      const hyperfocusReasons = [];
+      if (favorite && favorite.share >= 0.42) {
+        hyperfocusScore += 2;
+        hyperfocusReasons.push(`${favorite.subject} concentrou ${percent(favorite.share * 100, 1)} do volume recente.`);
+      }
+      if (topTwoShare >= 0.72) {
+        hyperfocusScore += 1;
+        hyperfocusReasons.push(`Duas matérias sugaram ${percent(topTwoShare * 100, 1)} do estudo recente.`);
+      }
+      if (topContent && topContentShare >= 0.28 && topContent.attempts >= 3) {
+        hyperfocusScore += 1;
+        hyperfocusReasons.push(`Um único conteúdo (${topContent.content}) ficou com ${percent(topContentShare * 100, 1)} do volume.`);
+      }
+      if (favorite && favorite.healthy && neglected.length) {
+        hyperfocusScore += 2;
+        hyperfocusReasons.push(`Houve muito volume em uma matéria relativamente segura enquanto áreas mais carentes ficaram para trás.`);
+      }
+      if (strongVolumeShare >= 0.58 && neglected.length) {
+        hyperfocusScore += 1;
+      }
+
+      let hyperfocusStatus = 'não detectado';
+      if (hyperfocusScore >= 4) hyperfocusStatus = 'confirmado';
+      else if (hyperfocusScore >= 2) hyperfocusStatus = 'provável';
+
+      let avoidanceStatus = 'não detectado';
+      const avoidanceScore = (neglectedCritical.length >= 2 ? 2 : 0) + (neglected.length ? 1 : 0) + (strongVolumeShare >= 0.58 ? 1 : 0);
+      if (avoidanceScore >= 3) avoidanceStatus = 'confirmado';
+      else if (avoidanceScore >= 1) avoidanceStatus = 'provável';
+
+      const lastEssayDate = lastDateFrom(allEssays);
+      const lastMockDate = lastDateFrom(allMocks);
+      const essayGap = lastEssayDate ? daysSince(lastEssayDate) : null;
+      const mockGap = lastMockDate ? daysSince(lastMockDate) : null;
+      const essayWarning = !allEssays.length || essayGap >= 14;
+      const mockWarning = !allMocks.length || mockGap >= 21;
+
+      let level = 'neutral';
+      if (hyperfocusStatus === 'confirmado' || avoidanceStatus === 'confirmado' || neglectedCritical.length >= 2) level = 'high';
+      else if (hyperfocusStatus === 'provável' || avoidanceStatus === 'provável' || essayWarning || mockWarning) level = 'medium';
+
+      const lines = [];
+      lines.push(`Hiperfoco / estudo por preferência: ${hyperfocusStatus}.`);
+      lines.push(`Negligência estratégica: ${avoidanceStatus}.`);
+      if (favorite) lines.push(`Matéria dominante: ${favorite.subject} (${percent(favorite.share * 100, 1)} do volume recente).`);
+      if (neglected[0]) lines.push(`Maior ponto cego: ${neglected[0].subject} ${neglected[0].total === 0 ? '(sem estudo recente)' : `(${percent(neglected[0].rate, 1)} de acerto e ${neglected[0].idleDays} dia(s) sem contato)`}.`);
+      if (essayWarning) lines.push(!allEssays.length ? 'Redação ainda não entrou no jogo.' : `Redação sem atualização há ${essayGap} dia(s).`);
+      if (mockWarning) lines.push(!allMocks.length ? 'Ainda não há simulado registrado.' : `Simulado sem atualização há ${mockGap} dia(s).`);
+
+      const suggestions = [];
+      if (favorite && (hyperfocusStatus === 'confirmado' || hyperfocusStatus === 'provável')) {
+        suggestions.push(`Trave ${favorite.subject} em no máximo 30% do volume nos próximos 7 dias.`);
+      }
+      neglected.slice(0, 2).forEach(item => {
+        suggestions.push(`Antes de estudar a matéria favorita, resolva 10 a 15 questões de ${item.subject} ou faça 1 revisão curta desse eixo.`);
+      });
+      if (essayWarning) suggestions.push('Agende 1 redação nas próximas 72 horas e use o tema para quebrar a fuga de dificuldade.');
+      if (mockWarning) suggestions.push('Agende 1 mini-simulado ou 1 simulado completo no próximo bloco semanal.');
+      if (!suggestions.length) suggestions.push('Seu padrão parece relativamente equilibrado. Mantenha rotação obrigatória e revise primeiro o que está abaixo da meta.');
+
+      const kpis = [
+        { label: 'Janela analisada', value: windowLabel },
+        { label: 'Questões na janela', value: String(totalRecentQuestions) },
+        { label: 'Matéria dominante', value: favorite ? `${favorite.subject} • ${percent(favorite.share * 100, 1)}` : '-' },
+        { label: 'Maior carência', value: neglected[0] ? neglected[0].subject : 'Sem alerta forte' }
+      ];
+
+      const chipClass = level === 'high' ? 'alerta' : level === 'medium' ? 'atencao' : 'ok';
+      const reportHtml = `
+        <div class="scanner-topline">
+          <div>
+            <div class="scanner-title">Leitura vigilante do seu padrão de estudo</div>
+            <div class="scanner-meta">Base: ${windowLabel}. O scanner compara volume estudado, distância da meta, tempo sem contato e concentração recente.</div>
+          </div>
+          <span class="scanner-chip ${chipClass}">${level === 'high' ? 'Alerta alto' : level === 'medium' ? 'Atenção' : 'Sem alerta forte'}</span>
+        </div>
+        <div class="scanner-chip-row">
+          <span class="scanner-chip ${hyperfocusStatus === 'confirmado' ? 'alerta' : hyperfocusStatus === 'provável' ? 'atencao' : 'ok'}">Hiperfoco: ${hyperfocusStatus}</span>
+          <span class="scanner-chip ${avoidanceStatus === 'confirmado' ? 'alerta' : avoidanceStatus === 'provável' ? 'atencao' : 'ok'}">Negligência: ${avoidanceStatus}</span>
+          <span class="scanner-chip ${essayWarning ? 'atencao' : 'ok'}">Redação: ${essayWarning ? 'pedindo atenção' : 'em dia'}</span>
+          <span class="scanner-chip ${mockWarning ? 'atencao' : 'ok'}">Simulados: ${mockWarning ? 'pedindo atenção' : 'em dia'}</span>
+        </div>
+        <div class="scanner-columns">
+          <div class="scanner-block">
+            <h3>Relatório breve</h3>
+            <ul class="scanner-list">${lines.map(line => `<li>${escapeHtml(line)}</li>`).join('')}</ul>
+            ${hyperfocusReasons.length ? `<div class="scanner-disclaimer" style="margin-top:12px;"><strong>Sinais que pesaram no alerta:</strong> ${escapeHtml(hyperfocusReasons.join(' '))}</div>` : ''}
+          </div>
+          <div class="scanner-block">
+            <h3>Seguimento sugerido</h3>
+            <ul class="scanner-list">${suggestions.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
+          </div>
+        </div>
+        <div class="scanner-kpis">
+          ${kpis.map(item => `<div class="scanner-kpi"><span class="label">${escapeHtml(item.label)}</span><strong>${escapeHtml(item.value)}</strong></div>`).join('')}
+        </div>
+      `;
+
+      let alertTitle = 'Scanner sem alerta forte';
+      let alertText = 'Seu padrão parece relativamente equilibrado. Mantenha rotação obrigatória e meta por matéria.';
+      if (level === 'high') {
+        alertTitle = 'Alerta de viés de estudo';
+        alertText = favorite && neglected[0]
+          ? `${favorite.subject} está tomando espaço demais enquanto ${neglected[0].subject} pede intervenção. Tem cheiro de estudo por preferência, não por necessidade.`
+          : 'O scanner encontrou concentração excessiva e negligência de áreas críticas.';
+      } else if (level === 'medium') {
+        alertTitle = 'Atenção ao padrão';
+        alertText = favorite && neglected[0]
+          ? `${favorite.subject} já está aparecendo demais para o tamanho da carência atual, e ${neglected[0].subject} ficou mais para trás do que deveria.`
+          : 'Há sinais moderados de desequilíbrio entre necessidade real e estudo executado.';
+      }
+
+      return {
+        level,
+        title: lines[0],
+        alertTitle,
+        alertText,
+        html: reportHtml
+      };
+    }
+
+    function renderTdahScanner(forceOpen = false) {
+      const report = document.getElementById('tdahScannerReport');
+      const placeholder = document.getElementById('tdahScannerPlaceholder');
+      const alertBar = document.getElementById('tdahAlertBar');
+      const alertTitle = document.getElementById('tdahAlertTitle');
+      const alertText = document.getElementById('tdahAlertText');
+      const analysis = buildScannerAnalysis();
+      alertBar.className = `alert-strip ${analysis.level}`;
+      alertTitle.textContent = analysis.alertTitle;
+      alertText.textContent = analysis.alertText;
+      report.className = `scanner-report ${analysis.level}${scannerUi.revealed || forceOpen ? '' : ' hidden'}`;
+      report.innerHTML = analysis.html;
+      placeholder.classList.toggle('hidden', scannerUi.revealed || forceOpen);
+    }
+
+    function runTdahScanner() {
+      scannerUi.revealed = true;
+      switchScreen('painel');
+      renderTdahScanner(true);
+      const target = document.getElementById('tdahScannerReport');
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showToast('Scanner TDAH atualizado.');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    function setOptions() {
+      ['regSubject', 'filterSubject'].forEach(id => {
+        const select = document.getElementById(id);
+        const current = select.value;
+        select.innerHTML = '';
+        if (id === 'filterSubject') {
+          const opt = document.createElement('option');
+          opt.value = 'Todas';
+          opt.textContent = 'Todas';
+          select.appendChild(opt);
+        }
+        SUBJECTS.forEach(subject => {
+          const opt = document.createElement('option');
+          opt.value = subject;
+          opt.textContent = subject;
+          select.appendChild(opt);
+        });
+        if ([...select.options].some(o => o.value === current)) select.value = current;
+      });
+    }
+
+    function updateRecordErrors() {
+      const total = Number(document.getElementById('regTotal').value || 0);
+      const correctInput = document.getElementById('regCorrect');
+      const correct = clamp(correctInput.value || 0, 0, total || Number(correctInput.value || 0));
+      correctInput.value = correct;
+      document.getElementById('regErrors').value = Math.max(total - correct, 0);
+    }
+
+    function updateEssayTotal() {
+      const ids = ['essayC1', 'essayC2', 'essayC3', 'essayC4', 'essayC5'];
+      const total = ids.reduce((sum, id) => sum + clamp(document.getElementById(id).value || 0, 0, 200), 0);
+      document.getElementById('essayTotal').textContent = total;
+      return total;
+    }
+
+    function updateMockErrors(prefix) {
+      const total = Number(document.getElementById(`${prefix}Total`).value || 0);
+      const correctInput = document.getElementById(`${prefix}Correct`);
+      const correct = clamp(correctInput.value || 0, 0, total || Number(correctInput.value || 0));
+      correctInput.value = correct;
+      document.getElementById(`${prefix}Errors`).value = Math.max(total - correct, 0);
+    }
+
+    function collectFilters() {
+      currentFilters.start = document.getElementById('filterStart').value;
+      currentFilters.end = document.getElementById('filterEnd').value;
+      currentFilters.subject = document.getElementById('filterSubject').value || 'Todas';
+      currentFilters.origin = document.getElementById('filterOrigin').value.trim();
+      currentFilters.search = document.getElementById('filterSearch').value.trim();
+    }
+
+    function matchesText(haystack, needle) {
+      return haystack.toLowerCase().includes(needle.toLowerCase());
+    }
+
+    function getFilteredRecords() {
+      collectFilters();
+      return state.records.filter(record => {
+        if (currentFilters.start && record.date < currentFilters.start) return false;
+        if (currentFilters.end && record.date > currentFilters.end) return false;
+        if (currentFilters.subject !== 'Todas' && record.subject !== currentFilters.subject) return false;
+        if (currentFilters.origin && !matchesText(record.origin || '', currentFilters.origin)) return false;
+        if (currentFilters.search) {
+          const text = `${record.subject} ${record.content} ${record.subcontent} ${record.origin} ${record.notes}`;
+          if (!matchesText(text, currentFilters.search)) return false;
+        }
+        return true;
+      });
+    }
+
+    function getFilteredEssays() {
+      collectFilters();
+      return state.essays.filter(essay => {
+        if (currentFilters.start && essay.date < currentFilters.start) return false;
+        if (currentFilters.end && essay.date > currentFilters.end) return false;
+        if (currentFilters.search) {
+          const text = `${essay.theme} ${essay.exam} ${essay.comments}`;
+          if (!matchesText(text, currentFilters.search)) return false;
+        }
+        return true;
+      });
+    }
+
+    function getFilteredMocks() {
+      collectFilters();
+      return state.mocks.filter(mock => {
+        if (currentFilters.start && mock.date < currentFilters.start) return false;
+        if (currentFilters.end && mock.date > currentFilters.end) return false;
+        if (currentFilters.search) {
+          const text = `${mock.name} ${mock.comments}`;
+          if (!matchesText(text, currentFilters.search)) return false;
+        }
+        return true;
+      });
+    }
+
+    function aggregateSubjects(records) {
+      return SUBJECTS.map(subject => {
+        const arr = records.filter(record => record.subject === subject);
+        const weightedCorrect = arr.reduce((sum, record) => sum + weightedParts(record).weightedCorrect, 0);
+        const weightedTotal = arr.reduce((sum, record) => sum + weightedParts(record).weightedTotal, 0);
+        const total = arr.reduce((sum, record) => sum + Number(record.total || 0), 0);
+        const correct = arr.reduce((sum, record) => sum + Number(record.correct || 0), 0);
+        const errors = arr.reduce((sum, record) => sum + Number(record.errors || 0), 0);
+        const rate = computeRate(weightedCorrect, weightedTotal);
+        const goal = Number(state.goals[subject] || 70);
+        return { subject, weightedCorrect, weightedTotal, total, correct, errors, rate, goal, priority: computePriority(rate, goal) };
+      });
+    }
+
+    function aggregateContents(records) {
+      const map = {};
+      records.forEach(record => {
+        const key = `${record.subject}||${record.content}||${record.subcontent || ''}`;
+        if (!map[key]) {
+          map[key] = {
+            subject: record.subject,
+            content: record.content,
+            subcontent: record.subcontent || '',
+            weightedCorrect: 0,
+            weightedTotal: 0,
+            total: 0,
+            attempts: 0,
+            notes: []
+          };
+        }
+        const item = map[key];
+        const parts = weightedParts(record);
+        item.weightedCorrect += parts.weightedCorrect;
+        item.weightedTotal += parts.weightedTotal;
+        item.total += parts.total;
+        item.attempts += 1;
+        if (record.notes) item.notes.push(record.notes);
+      });
+      return Object.values(map).map(item => {
+        const rate = computeRate(item.weightedCorrect, item.weightedTotal);
+        const goal = Number(state.goals[item.subject] || 70);
+        const priority = computePriority(rate, goal);
+        const severity = (goal - rate) + Math.min(item.total, 40) * 0.22;
+        return { ...item, rate, goal, priority, severity };
+      });
+    }
+
+    function summarizeArea(area) {
+      return `${area.correct}/${area.total} (erros: ${area.errors})`;
+    }
+
+    function renderFilterInfo() {
+      const parts = [];
+      if (currentFilters.start) parts.push(`de ${formatDateBR(currentFilters.start)}`);
+      if (currentFilters.end) parts.push(`até ${formatDateBR(currentFilters.end)}`);
+      if (currentFilters.subject !== 'Todas') parts.push(currentFilters.subject);
+      if (currentFilters.origin) parts.push(`origem: ${currentFilters.origin}`);
+      if (currentFilters.search) parts.push(`busca: ${currentFilters.search}`);
+      document.getElementById('activeFilterInfo').textContent = parts.length ? parts.join(' • ') : 'Sem filtros especiais';
+    }
+
+    function renderSubjectGrid(subjects) {
+      const wrap = document.getElementById('subjectGrid');
+      wrap.innerHTML = '';
+      const withData = subjects.filter(item => item.total > 0);
+      if (!withData.length) {
+        wrap.innerHTML = '<div class="empty">Sem registros suficientes para montar o mapa por matéria.</div>';
+        return;
+      }
+      withData.sort((a, b) => a.subject.localeCompare(b.subject, 'pt-BR'));
+      withData.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'subject-card';
+        const safeWidth = Math.max(2, Math.min(100, item.rate));
+        const goalWidth = Math.max(0, Math.min(100, item.goal));
+        card.innerHTML = `
+          <header>
+            <div>
+              <strong>${escapeHtml(item.subject)}</strong>
+              <div class="mini">${item.correct}/${item.total} • ${percent(item.rate, 1)}</div>
+            </div>
+            <span class="priority ${item.priority}">${priorityLabel(item.priority)}</span>
+          </header>
+          <div class="progress">
+            <span style="width:${safeWidth}%;"></span>
+            <i class="goal-line" style="left:${goalWidth}%;"></i>
+          </div>
+          <div class="mini">Meta: ${item.goal}% • Erros: ${item.errors}</div>
+        `;
+        wrap.appendChild(card);
+      });
+    }
+
+    function renderWeaknessList(contents) {
+      const wrap = document.getElementById('weaknessList');
+      wrap.innerHTML = '';
+      const ranked = contents
+        .filter(item => item.total > 0)
+        .sort((a, b) => b.severity - a.severity)
+        .slice(0, 8);
+      if (!ranked.length) {
+        wrap.innerHTML = '<div class="empty">Sem dados suficientes para montar o ranking.</div>';
+        return;
+      }
+      ranked.forEach((item, index) => {
+        const entry = document.createElement('div');
+        entry.className = 'rank-item';
+        entry.innerHTML = `
+          <strong>${index + 1}. ${escapeHtml(item.subject)} → ${escapeHtml(item.content)}${item.subcontent ? ` → ${escapeHtml(item.subcontent)}` : ''}</strong>
+          <div class="mini">Taxa ponderada: ${percent(item.rate, 1)} • Questões: ${item.total} • Meta: ${item.goal}% • Tentativas: ${item.attempts}</div>
+          <div class="progress"><span style="width:${Math.max(2, Math.min(100, item.rate))}%;"></span><i class="goal-line" style="left:${Math.max(0, Math.min(100, item.goal))}%;"></i></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:8px;">
+            <span class="priority ${item.priority}">${priorityLabel(item.priority)}</span>
+            <span class="mini">Sugestão: revisar teoria + refazer bloco curto focado.</span>
+          </div>
+        `;
+        wrap.appendChild(entry);
+      });
+    }
+
+    function renderDashboard() {
+      const records = getFilteredRecords();
+      const essays = getFilteredEssays();
+      const mocks = getFilteredMocks();
+      renderFilterInfo();
+
+      const subjects = aggregateSubjects(records);
+      const contents = aggregateContents(records);
+
+      const weightedCorrect = records.reduce((sum, record) => sum + weightedParts(record).weightedCorrect, 0);
+      const weightedTotal = records.reduce((sum, record) => sum + weightedParts(record).weightedTotal, 0);
+      const totalQuestions = records.reduce((sum, record) => sum + Number(record.total || 0), 0);
+      const totalCorrect = records.reduce((sum, record) => sum + Number(record.correct || 0), 0);
+      const totalErrors = records.reduce((sum, record) => sum + Number(record.errors || 0), 0);
+      const rate = computeRate(weightedCorrect, weightedTotal);
+      const subjectsWithData = subjects.filter(item => item.total > 0);
+      const goalsHit = subjectsWithData.filter(item => item.rate >= item.goal).length;
+      const urgent = contents.filter(item => item.priority === 'alta').length;
+      const best = [...subjectsWithData].sort((a, b) => b.rate - a.rate)[0];
+      const worst = [...subjectsWithData].sort((a, b) => a.rate - b.rate)[0];
+      const essayAverage = essays.length ? Math.round(essays.reduce((sum, essay) => sum + essay.total, 0) / essays.length) : 0;
+
+      const byDate = {};
+      records.forEach(record => {
+        if (!byDate[record.date]) byDate[record.date] = { weightedCorrect: 0, weightedTotal: 0 };
+        byDate[record.date].weightedCorrect += weightedParts(record).weightedCorrect;
+        byDate[record.date].weightedTotal += weightedParts(record).weightedTotal;
+      });
+      const timelineLabels = Object.keys(byDate).sort();
+      const timelineValues = timelineLabels.map(date => computeRate(byDate[date].weightedCorrect, byDate[date].weightedTotal));
+      const trendNow = timelineValues.slice(-7);
+      const trendBefore = timelineValues.slice(-14, -7);
+      const avg = arr => arr.length ? arr.reduce((sum, value) => sum + value, 0) / arr.length : 0;
+      const trendDelta = avg(trendNow) - avg(trendBefore);
+      let trendLabel = 'Sem base';
+      let trendNote = 'Ainda não há volume suficiente para comparar blocos recentes.';
+      if (trendNow.length && trendBefore.length) {
+        if (trendDelta > 1.5) {
+          trendLabel = `+${trendDelta.toFixed(1)} pts`;
+          trendNote = 'Você está melhorando no bloco recente.';
+        } else if (trendDelta < -1.5) {
+          trendLabel = `${trendDelta.toFixed(1)} pts`;
+          trendNote = 'O bloco recente caiu. Hora de intervir.';
+        } else {
+          trendLabel = 'Estável';
+          trendNote = 'Variação pequena entre os blocos recentes.';
+        }
+      }
+
+      document.getElementById('statRate').textContent = percent(rate, 1);
+      document.getElementById('statRateNote').textContent = `${totalCorrect} acertos e ${totalErrors} erros no filtro atual.`;
+      document.getElementById('statQuestions').textContent = totalQuestions;
+      document.getElementById('statQuestionsNote').textContent = records.length ? `${records.length} lançamento(s) de questões no recorte.` : 'Ainda não há lançamentos de questões neste filtro.';
+      document.getElementById('statGoals').textContent = `${goalsHit}/${subjectsWithData.length || 0}`;
+      document.getElementById('statGoalsNote').textContent = subjectsWithData.length ? 'Quantidade de matérias acima da meta.' : 'Sem matéria suficiente para comparar com meta.';
+      document.getElementById('statUrgent').textContent = urgent;
+      document.getElementById('statUrgentNote').textContent = urgent ? 'Conteúdos pedindo intervenção imediata.' : 'Nenhum conteúdo em estado crítico neste filtro.';
+      document.getElementById('statBest').textContent = best ? best.subject : '-';
+      document.getElementById('statBestNote').textContent = best ? `${percent(best.rate, 1)} • meta ${best.goal}%` : 'Sem dados.';
+      document.getElementById('statWorst').textContent = worst ? worst.subject : '-';
+      document.getElementById('statWorstNote').textContent = worst ? `${percent(worst.rate, 1)} • meta ${worst.goal}%` : 'Sem dados.';
+      document.getElementById('statTrend').textContent = trendLabel;
+      document.getElementById('statTrendNote').textContent = trendNote;
+      document.getElementById('statEssayMock').textContent = `${essayAverage} / ${mocks.length}`;
+      document.getElementById('statEssayMockNote').textContent = `${essays.length ? `Média de redação ${essayAverage}.` : 'Sem redações no filtro.'} ${mocks.length ? `${mocks.length} simulado(s) registrado(s).` : 'Sem simulados no filtro.'}`;
+
+      renderSubjectGrid(subjects);
+      renderWeaknessList(contents);
+
+      const errorDistribution = subjectsWithData
+        .filter(item => item.errors > 0)
+        .sort((a, b) => b.errors - a.errors)
+        .slice(0, 6);
+      drawDonutChart('distributionChart', {
+        items: errorDistribution.length ? errorDistribution.map((item, index) => ({
+          label: item.subject,
+          value: item.errors,
+          color: ['#116ec9', '#ff5b8a', '#f6c86a', '#6bc1b5', '#8a6df0', '#ef7d57'][index % 6]
+        })) : [{ label: 'Sem erros', value: 1, color: '#c7d7e8' }]
+      });
+
+      const legend = document.getElementById('distributionLegend');
+      legend.innerHTML = '';
+      if (errorDistribution.length) {
+        errorDistribution.forEach((item, index) => {
+          const color = ['#116ec9', '#ff5b8a', '#f6c86a', '#6bc1b5', '#8a6df0', '#ef7d57'][index % 6];
+          const node = document.createElement('span');
+          node.className = 'legend-item';
+          node.innerHTML = `<span class="legend-dot" style="background:${color};"></span>${escapeHtml(item.subject)} • ${item.errors} erro(s)`;
+          legend.appendChild(node);
+        });
+      } else {
+        legend.innerHTML = '<span class="legend-item"><span class="legend-dot" style="background:#c7d7e8;"></span>Sem erros no filtro atual</span>';
+      }
+
+      const subjectChartData = subjectsWithData.length ? subjectsWithData : SUBJECTS.map(subject => ({ subject, rate: 0, goal: Number(state.goals[subject] || 70), total: 0 }));
+      drawGroupedChart('subjectChart', {
+        labels: subjectChartData.map(item => item.subject),
+        series: [
+          { name: 'Taxa', color: '#78a8ff', values: subjectChartData.map(item => Math.round(item.rate)) },
+          { name: 'Meta', color: '#f6c86a', values: subjectChartData.map(item => Math.round(item.goal)) }
+        ],
+        max: 100
+      });
+
+      drawLineChart('timelineChart', {
+        labels: timelineLabels.length ? timelineLabels.map(formatDateBR) : ['Sem dados'],
+        values: timelineValues.length ? timelineValues.map(v => Math.round(v)) : [0],
+        color: '#66d6c8',
+        max: 100
+      });
+
+      const orderedEssays = essays.slice().sort((a, b) => a.date.localeCompare(b.date));
+      drawLineChart('essayChart', {
+        labels: orderedEssays.length ? orderedEssays.map(item => `${formatDateBR(item.date)} • ${truncate(item.theme, 16)}`) : ['Sem dados'],
+        values: orderedEssays.length ? orderedEssays.map(item => item.total) : [0],
+        color: '#78a8ff',
+        max: 1000
+      });
+
+      const orderedMocks = mocks.slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-6);
+      if (orderedMocks.length) {
+        drawGroupedChart('mockChart', {
+          labels: orderedMocks.map(item => truncate(item.name, 14)),
+          series: [
+            { name: 'Humanas', color: '#78a8ff', values: orderedMocks.map(item => mockRate(item.areas.humanas)) },
+            { name: 'Linguagens', color: '#66d6c8', values: orderedMocks.map(item => mockRate(item.areas.linguagens)) },
+            { name: 'Matemática', color: '#f6c86a', values: orderedMocks.map(item => mockRate(item.areas.matematica)) },
+            { name: 'Naturezas', color: '#ff7a7a', values: orderedMocks.map(item => mockRate(item.areas.naturezas)) }
+          ],
+          max: 100
+        });
+      } else {
+        drawGroupedChart('mockChart', {
+          labels: ['Sem dados'],
+          series: [{ name: 'Sem dados', color: '#78a8ff', values: [0] }],
+          max: 100
+        });
+      }
+    }
+
+    function mockRate(area) {
+      return area.total ? Math.round((area.correct / area.total) * 100) : 0;
+    }
+
+    function renderRecordsTable() {
+      const tbody = document.getElementById('recordsTable');
+      tbody.innerHTML = '';
+      const records = getFilteredRecords().slice().sort((a, b) => b.date.localeCompare(a.date));
+      if (!records.length) {
+        tbody.innerHTML = '<tr><td colspan="12" class="empty">Nenhum lançamento de questões neste filtro.</td></tr>';
+        return;
+      }
+      records.forEach(record => {
+        const goal = Number(state.goals[record.subject] || 70);
+        const rate = record.total ? (record.correct / record.total) * 100 : 0;
+        const priority = computePriority(rate, goal);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${formatDateBR(record.date)}</td>
+          <td>${escapeHtml(record.subject)}</td>
+          <td>${escapeHtml(record.content)}</td>
+          <td>${record.subcontent ? escapeHtml(record.subcontent) : '-'}</td>
+          <td>${record.total}</td>
+          <td>${record.correct}</td>
+          <td>${record.errors}</td>
+          <td>${percent(rate, 1)}</td>
+          <td>${record.difficulty}</td>
+          <td>${record.origin ? escapeHtml(record.origin) : '-'}</td>
+          <td><span class="priority ${priority}">${priorityLabel(priority)}</span></td>
+          <td>
+            <div class="action-row">
+              <button class="compact" data-edit-record="${record.id}">Editar</button>
+              <button class="compact danger" data-del-record="${record.id}">Excluir</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderEssaysTable() {
+      const tbody = document.getElementById('essaysTable');
+      tbody.innerHTML = '';
+      const essays = getFilteredEssays().slice().sort((a, b) => b.date.localeCompare(a.date));
+      if (!essays.length) {
+        tbody.innerHTML = '<tr><td colspan="11" class="empty">Nenhuma redação neste filtro.</td></tr>';
+        return;
+      }
+      essays.forEach(essay => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${formatDateBR(essay.date)}</td>
+          <td>${escapeHtml(essay.theme)}</td>
+          <td>${essay.exam ? escapeHtml(essay.exam) : '-'}</td>
+          <td>${essay.c1}</td>
+          <td>${essay.c2}</td>
+          <td>${essay.c3}</td>
+          <td>${essay.c4}</td>
+          <td>${essay.c5}</td>
+          <td><strong>${essay.total}</strong></td>
+          <td>${essay.comments ? escapeHtml(truncate(essay.comments, 60)) : '-'}</td>
+          <td>
+            <div class="action-row">
+              <button class="compact" data-edit-essay="${essay.id}">Editar</button>
+              <button class="compact danger" data-del-essay="${essay.id}">Excluir</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderMocksTable() {
+      const tbody = document.getElementById('mocksTable');
+      tbody.innerHTML = '';
+      const mocks = getFilteredMocks().slice().sort((a, b) => b.date.localeCompare(a.date));
+      if (!mocks.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="empty">Nenhum simulado neste filtro.</td></tr>';
+        return;
+      }
+      mocks.forEach(mock => {
+        const totalCorrect = mock.areas.humanas.correct + mock.areas.linguagens.correct + mock.areas.matematica.correct + mock.areas.naturezas.correct;
+        const totalOverall = mock.areas.humanas.total + mock.areas.linguagens.total + mock.areas.matematica.total + mock.areas.naturezas.total;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${formatDateBR(mock.date)}</td>
+          <td>${escapeHtml(mock.name)}</td>
+          <td>${summarizeArea(mock.areas.humanas)}</td>
+          <td>${summarizeArea(mock.areas.linguagens)}</td>
+          <td>${summarizeArea(mock.areas.matematica)}</td>
+          <td>${summarizeArea(mock.areas.naturezas)}</td>
+          <td><strong>${totalCorrect}/${totalOverall}</strong></td>
+          <td>${mock.comments ? escapeHtml(truncate(mock.comments, 50)) : '-'}</td>
+          <td>
+            <div class="action-row">
+              <button class="compact" data-edit-mock="${mock.id}">Editar</button>
+              <button class="compact danger" data-del-mock="${mock.id}">Excluir</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderGoals() {
+      const wrap = document.getElementById('goalsGrid');
+      wrap.innerHTML = '';
+      SUBJECTS.forEach(subject => {
+        const div = document.createElement('div');
+        div.className = 'field';
+        div.innerHTML = `
+          <label for="goal-${subject}">${subject}</label>
+          <input id="goal-${subject}" type="number" min="0" max="100" value="${state.goals[subject] ?? 70}" />
+        `;
+        wrap.appendChild(div);
+      });
+    }
+
+    function resetRecordForm() {
+      editing.record = null;
+      document.getElementById('recordBanner').classList.remove('show');
+      document.getElementById('saveRecordBtn').textContent = 'Salvar lançamento';
+      document.getElementById('recordForm').reset();
+      document.getElementById('regDate').value = today();
+      document.getElementById('regDifficulty').value = '1';
+      updateRecordErrors();
+    }
+
+    function resetEssayForm() {
+      editing.essay = null;
+      document.getElementById('essayBanner').classList.remove('show');
+      document.getElementById('saveEssayBtn').textContent = 'Salvar redação';
+      document.getElementById('essayForm').reset();
+      document.getElementById('essayDate').value = today();
+      ['essayC1','essayC2','essayC3','essayC4','essayC5'].forEach(id => document.getElementById(id).value = 0);
+      updateEssayTotal();
+    }
+
+    function resetMockForm() {
+      editing.mock = null;
+      document.getElementById('mockBanner').classList.remove('show');
+      document.getElementById('saveMockBtn').textContent = 'Salvar simulado';
+      document.getElementById('mockForm').reset();
+      document.getElementById('mockDate').value = today();
+      ['mockHumanas','mockLinguagens','mockMatematica','mockNaturezas'].forEach(updateMockErrors);
+    }
+
+    function editRecord(id) {
+      const record = state.records.find(item => item.id === id);
+      if (!record) return;
+      editing.record = id;
+      document.getElementById('recordBanner').classList.add('show');
+      document.getElementById('saveRecordBtn').textContent = 'Atualizar lançamento';
+      document.getElementById('regDate').value = record.date;
+      document.getElementById('regSubject').value = record.subject;
+      document.getElementById('regContent').value = record.content;
+      document.getElementById('regSubcontent').value = record.subcontent || '';
+      document.getElementById('regTotal').value = record.total;
+      document.getElementById('regCorrect').value = record.correct;
+      document.getElementById('regDifficulty').value = String(record.difficulty || 1);
+      document.getElementById('regOrigin').value = record.origin || '';
+      document.getElementById('regNotes').value = record.notes || '';
+      updateRecordErrors();
+      switchScreen('lancamentos');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function editEssay(id) {
+      const essay = state.essays.find(item => item.id === id);
+      if (!essay) return;
+      editing.essay = id;
+      document.getElementById('essayBanner').classList.add('show');
+      document.getElementById('saveEssayBtn').textContent = 'Atualizar redação';
+      document.getElementById('essayDate').value = essay.date;
+      document.getElementById('essayExam').value = essay.exam || '';
+      document.getElementById('essayTheme').value = essay.theme;
+      document.getElementById('essayC1').value = essay.c1;
+      document.getElementById('essayC2').value = essay.c2;
+      document.getElementById('essayC3').value = essay.c3;
+      document.getElementById('essayC4').value = essay.c4;
+      document.getElementById('essayC5').value = essay.c5;
+      document.getElementById('essayComments').value = essay.comments || '';
+      updateEssayTotal();
+      switchScreen('lancamentos');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function editMock(id) {
+      const mock = state.mocks.find(item => item.id === id);
+      if (!mock) return;
+      editing.mock = id;
+      document.getElementById('mockBanner').classList.add('show');
+      document.getElementById('saveMockBtn').textContent = 'Atualizar simulado';
+      document.getElementById('mockDate').value = mock.date;
+      document.getElementById('mockName').value = mock.name;
+      document.getElementById('mockComments').value = mock.comments || '';
+      document.getElementById('mockHumanasTotal').value = mock.areas.humanas.total;
+      document.getElementById('mockHumanasCorrect').value = mock.areas.humanas.correct;
+      document.getElementById('mockLinguagensTotal').value = mock.areas.linguagens.total;
+      document.getElementById('mockLinguagensCorrect').value = mock.areas.linguagens.correct;
+      document.getElementById('mockMatematicaTotal').value = mock.areas.matematica.total;
+      document.getElementById('mockMatematicaCorrect').value = mock.areas.matematica.correct;
+      document.getElementById('mockNaturezasTotal').value = mock.areas.naturezas.total;
+      document.getElementById('mockNaturezasCorrect').value = mock.areas.naturezas.correct;
+      ['mockHumanas','mockLinguagens','mockMatematica','mockNaturezas'].forEach(updateMockErrors);
+      switchScreen('lancamentos');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteById(collection, id, label) {
+      const index = state[collection].findIndex(item => item.id === id);
+      if (index < 0) return;
+      const ok = confirm(`Excluir ${label}? Essa ação não tem Ctrl+Z.`);
+      if (!ok) return;
+      state[collection].splice(index, 1);
+      saveState();
+      renderAll();
+      showToast(`${label} excluído.`);
+    }
+
+    function switchScreen(id) {
+      document.querySelectorAll('.screen').forEach(screen => screen.classList.toggle('active', screen.id === id));
+      document.querySelectorAll('.nav-btn').forEach(button => button.classList.toggle('active', button.dataset.screen === id));
+    }
+
+    function renderAll() {
+      updateSyncUi();
+      renderDashboard();
+      renderTdahScanner();
+      renderRecordsTable();
+      renderEssaysTable();
+      renderMocksTable();
+      renderGoals();
+    }
+
+    function exportData() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        app: 'dpe-desempenho-enem-v5',
+        data: state
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `desempenho-estudos-backup-${today()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup exportado em JSON.');
+    }
+
+    function exportCsvSummary() {
+      const records = state.records.slice().sort((a, b) => a.date.localeCompare(b.date));
+      const header = ['Data','Matéria','Conteúdo','Subconteúdo','Total','Acertos','Erros','Taxa','Dificuldade','Origem','Observações'];
+      const rows = records.map(record => [
+        formatDateBR(record.date),
+        record.subject,
+        record.content,
+        record.subcontent || '',
+        record.total,
+        record.correct,
+        record.errors,
+        ((record.total ? record.correct / record.total : 0) * 100).toFixed(1) + '%',
+        record.difficulty,
+        record.origin || '',
+        (record.notes || '').replace(/\n+/g, ' ')
+      ]);
+      const csv = [header, ...rows].map(line => line.map(value => `"${String(value ?? '').replaceAll('"', '""')}"`).join(';')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `desempenho-estudos-resumo-${today()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Resumo CSV exportado.');
+    }
+
+    function importData(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = event => {
+        try {
+          const parsed = JSON.parse(String(event.target.result || '{}'));
+          const nextState = parsed.data ? parsed.data : parsed;
+          const normalized = normalizeState(nextState);
+          state.records = normalized.records;
+          state.essays = normalized.essays;
+          state.mocks = normalized.mocks;
+          state.goals = normalized.goals;
+          state.meta = normalized.meta;
+          saveState();
+          renderAll();
+          resetRecordForm();
+          resetEssayForm();
+          resetMockForm();
+          showToast('Backup importado com sucesso.');
+        } catch (error) {
+          console.error(error);
+          showToast('Arquivo inválido para importação.');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function truncate(value, max) {
+      const text = String(value || '');
+      return text.length > max ? text.slice(0, max - 1) + '…' : text;
+    }
+
+    function canvasSetup(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(320, Math.floor(rect.width));
+      const height = Math.max(250, Math.floor(rect.height));
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, width, height };
+    }
+
+    function drawNoData(ctx, width, height, message = 'Sem dados') {
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = '#5a6d81';
+      ctx.font = '14px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(message, width / 2, height / 2);
+    }
+
+    function drawAxes(ctx, width, height, margin, max) {
+      ctx.strokeStyle = 'rgba(20,40,60,.10)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(margin.left, margin.top);
+      ctx.lineTo(margin.left, height - margin.bottom);
+      ctx.lineTo(width - margin.right, height - margin.bottom);
+      ctx.stroke();
+      ctx.font = '12px Inter, sans-serif';
+      ctx.fillStyle = '#5a6d81';
+      ctx.textAlign = 'center';
+      for (let i = 0; i <= 4; i++) {
+        const y = margin.top + ((height - margin.top - margin.bottom) * i / 4);
+        ctx.strokeStyle = 'rgba(20,40,60,.05)';
+        ctx.beginPath();
+        ctx.moveTo(margin.left, y);
+        ctx.lineTo(width - margin.right, y);
+        ctx.stroke();
+        const label = Math.round(max - (max * i / 4));
+        ctx.fillText(String(label), 18, y + 4);
+      }
+    }
+
+    function drawWrappedLabel(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = String(text).split(' ');
+      let line = '';
+      let lines = [];
+      words.forEach(word => {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = test;
+        }
+      });
+      if (line) lines.push(line);
+      lines.slice(0, 2).forEach((lineText, index) => ctx.fillText(lineText, x, y + index * lineHeight));
+    }
+
+    function roundRect(ctx, x, y, width, height, radius, fill) {
+      if (width <= 0 || height <= 0) return;
+      const r = Math.min(radius, width / 2, height / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + width, y, x + width, y + height, r);
+      ctx.arcTo(x + width, y + height, x, y + height, r);
+      ctx.arcTo(x, y + height, x, y, r);
+      ctx.arcTo(x, y, x + width, y, r);
+      ctx.closePath();
+      if (fill) ctx.fill();
+    }
+
+    function drawLineChart(id, { labels, values, color, max }) {
+      const canvas = document.getElementById(id);
+      const { ctx, width, height } = canvasSetup(canvas);
+      ctx.clearRect(0, 0, width, height);
+      if (!labels.length) return drawNoData(ctx, width, height);
+      const margin = { top: 18, right: 18, bottom: 58, left: 42 };
+      drawAxes(ctx, width, height, margin, max);
+      const innerW = width - margin.left - margin.right;
+      const innerH = height - margin.top - margin.bottom;
+      const stepX = labels.length > 1 ? innerW / (labels.length - 1) : 0;
+      ctx.beginPath();
+      values.forEach((value, index) => {
+        const x = margin.left + stepX * index;
+        const y = margin.top + innerH - (clamp(value, 0, max) / max) * innerH;
+        if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      values.forEach((value, index) => {
+        const x = margin.left + stepX * index;
+        const y = margin.top + innerH - (clamp(value, 0, max) / max) * innerH;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#14283c';
+        ctx.font = '12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(Math.round(value)), x, y - 10);
+      });
+      ctx.fillStyle = '#5a6d81';
+      ctx.font = '12px Inter, sans-serif';
+      labels.forEach((label, index) => {
+        const x = margin.left + stepX * index;
+        drawWrappedLabel(ctx, label, x, height - 26, stepX ? Math.max(64, stepX - 4) : 100, 12);
+      });
+    }
+
+    function drawGroupedChart(id, { labels, series, max }) {
+      const canvas = document.getElementById(id);
+      const { ctx, width, height } = canvasSetup(canvas);
+      ctx.clearRect(0, 0, width, height);
+      if (!labels.length || !series.length) return drawNoData(ctx, width, height);
+      const margin = { top: 18, right: 18, bottom: 72, left: 42 };
+      drawAxes(ctx, width, height, margin, max);
+      const innerW = width - margin.left - margin.right;
+      const innerH = height - margin.top - margin.bottom;
+      const slot = innerW / labels.length;
+      const totalBarSpace = Math.min(slot * 0.8, 74);
+      const gap = 4;
+      const barW = Math.max(6, (totalBarSpace - gap * (series.length - 1)) / series.length);
+
+      labels.forEach((label, index) => {
+        const baseX = margin.left + slot * index + (slot - totalBarSpace) / 2;
+        series.forEach((serie, seriesIndex) => {
+          const value = Number(serie.values[index] || 0);
+          const x = baseX + seriesIndex * (barW + gap);
+          const h = max ? (clamp(value, 0, max) / max) * innerH : 0;
+          const y = margin.top + innerH - h;
+          ctx.fillStyle = serie.color;
+          roundRect(ctx, x, y, barW, h, 8, true);
+        });
+        ctx.fillStyle = '#5a6d81';
+        ctx.font = '12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        drawWrappedLabel(ctx, label, margin.left + slot * index + slot / 2, height - 40, slot - 8, 12);
+      });
+
+      let legendX = margin.left;
+      ctx.font = '12px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      series.forEach(serie => {
+        ctx.fillStyle = serie.color;
+        roundRect(ctx, legendX, height - 18, 12, 12, 4, true);
+        ctx.fillStyle = '#5a6d81';
+        ctx.fillText(serie.name, legendX + 18, height - 8);
+        legendX += ctx.measureText(serie.name).width + 42;
+      });
+    }
+
+
+    function drawDonutChart(id, { items }) {
+      const canvas = document.getElementById(id);
+      if (!canvas) return;
+      const { ctx, width, height } = canvasSetup(canvas);
+      ctx.clearRect(0, 0, width, height);
+      const valid = (items || []).filter(item => Number(item.value) > 0);
+      const total = valid.reduce((sum, item) => sum + Number(item.value || 0), 0) || 1;
+      const cx = width / 2;
+      const cy = height / 2;
+      const radius = Math.min(width, height) * 0.28;
+      const inner = radius * 0.58;
+      let start = -Math.PI / 2;
+
+      valid.forEach(item => {
+        const slice = (Number(item.value || 0) / total) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, start, start + slice);
+        ctx.closePath();
+        ctx.fillStyle = item.color;
+        ctx.fill();
+        start += slice;
+      });
+
+      ctx.beginPath();
+      ctx.fillStyle = '#f8fbff';
+      ctx.arc(cx, cy, inner, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#14283c';
+      ctx.font = '700 28px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(valid.reduce((sum, item) => sum + Number(item.value || 0), 0)), cx, cy - 2);
+
+      ctx.fillStyle = '#5a6d81';
+      ctx.font = '12px Inter, sans-serif';
+      ctx.fillText('erros no filtro', cx, cy + 18);
+    }
+
+    function saveGoals() {
+      SUBJECTS.forEach(subject => {
+        const input = document.getElementById(`goal-${subject}`);
+        state.goals[subject] = clamp(input.value || 0, 0, 100);
+      });
+      saveState();
+      renderAll();
+      showToast('Metas salvas.');
+    }
+
+    function restoreGoals() {
+      state.goals = { ...DEFAULT_GOALS };
+      saveState();
+      renderAll();
+      showToast('Metas padrão restauradas.');
+    }
+
+    function applyRange(days) {
+      if (days === 'all') {
+        document.getElementById('filterStart').value = '';
+        document.getElementById('filterEnd').value = '';
+      } else {
+        const end = today();
+        const start = shiftDate(end, -Number(days) + 1);
+        document.getElementById('filterStart').value = start;
+        document.getElementById('filterEnd').value = end;
+      }
+      renderAll();
+    }
+
+    function registerPwa() {
+      return;
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.nav-btn').forEach(button => button.addEventListener('click', () => switchScreen(button.dataset.screen)));
+      document.getElementById('menuBtn').addEventListener('click', event => {
+        event.stopPropagation();
+        toggleQuickMenu();
+      });
+      document.getElementById('settingsBtn').addEventListener('click', openSettingsDrawer);
+      document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsDrawer);
+      document.getElementById('drawerBackdrop').addEventListener('click', closeSettingsDrawer);
+      document.getElementById('saveSettingsBtn').addEventListener('click', saveAppSettings);
+      bindSupabaseButtons();
+      document.getElementById('syncEnabled').addEventListener('change', updateSyncUi);
+      document.getElementById('syncEmail').addEventListener('input', updateSyncUi);
+      document.getElementById('syncProvider').addEventListener('change', updateSyncUi);
+      document.querySelectorAll('.device-option').forEach(button => button.addEventListener('click', () => applyDeviceProfile(button.dataset.deviceProfile)));
+      ['tdahScanBtnTop', 'tdahScanBtnAlert', 'tdahScanBtnSecondary'].forEach(id => document.getElementById(id).addEventListener('click', runTdahScanner));
+      document.querySelectorAll('#regTotal, #regCorrect').forEach(el => el.addEventListener('input', updateRecordErrors));
+      ['essayC1','essayC2','essayC3','essayC4','essayC5'].forEach(id => document.getElementById(id).addEventListener('input', updateEssayTotal));
+      ['mockHumanas','mockLinguagens','mockMatematica','mockNaturezas'].forEach(prefix => {
+        document.getElementById(`${prefix}Total`).addEventListener('input', () => updateMockErrors(prefix));
+        document.getElementById(`${prefix}Correct`).addEventListener('input', () => updateMockErrors(prefix));
+      });
+
+      document.getElementById('recordForm').addEventListener('submit', event => {
+        event.preventDefault();
+        const total = Number(document.getElementById('regTotal').value || 0);
+        const correct = Number(document.getElementById('regCorrect').value || 0);
+        if (correct > total) return showToast('Acertos não podem ser maiores que o total.');
+        const record = normalizeRecord({
+          id: editing.record || uid(),
+          date: document.getElementById('regDate').value || today(),
+          subject: document.getElementById('regSubject').value,
+          content: document.getElementById('regContent').value.trim(),
+          subcontent: document.getElementById('regSubcontent').value.trim(),
+          total,
+          correct,
+          difficulty: Number(document.getElementById('regDifficulty').value || 1),
+          origin: document.getElementById('regOrigin').value.trim(),
+          notes: document.getElementById('regNotes').value.trim()
+        });
+        if (!record.content) return showToast('Preencha o conteúdo.');
+        const index = state.records.findIndex(item => item.id === record.id);
+        if (index >= 0) state.records[index] = record; else state.records.push(record);
+        saveState();
+        renderAll();
+        resetRecordForm();
+        showToast(index >= 0 ? 'Lançamento atualizado.' : 'Lançamento salvo.');
+      });
+
+      document.getElementById('essayForm').addEventListener('submit', event => {
+        event.preventDefault();
+        const essay = normalizeEssay({
+          id: editing.essay || uid(),
+          date: document.getElementById('essayDate').value || today(),
+          exam: document.getElementById('essayExam').value.trim(),
+          theme: document.getElementById('essayTheme').value.trim(),
+          c1: document.getElementById('essayC1').value,
+          c2: document.getElementById('essayC2').value,
+          c3: document.getElementById('essayC3').value,
+          c4: document.getElementById('essayC4').value,
+          c5: document.getElementById('essayC5').value,
+          comments: document.getElementById('essayComments').value.trim()
+        });
+        if (!essay.theme) return showToast('Preencha o tema da redação.');
+        const index = state.essays.findIndex(item => item.id === essay.id);
+        if (index >= 0) state.essays[index] = essay; else state.essays.push(essay);
+        saveState();
+        renderAll();
+        resetEssayForm();
+        showToast(index >= 0 ? 'Redação atualizada.' : 'Redação salva.');
+      });
+
+      document.getElementById('mockForm').addEventListener('submit', event => {
+        event.preventDefault();
+        const mock = normalizeMock({
+          id: editing.mock || uid(),
+          date: document.getElementById('mockDate').value || today(),
+          name: document.getElementById('mockName').value.trim(),
+          comments: document.getElementById('mockComments').value.trim(),
+          areas: {
+            humanas: { total: document.getElementById('mockHumanasTotal').value, correct: document.getElementById('mockHumanasCorrect').value },
+            linguagens: { total: document.getElementById('mockLinguagensTotal').value, correct: document.getElementById('mockLinguagensCorrect').value },
+            matematica: { total: document.getElementById('mockMatematicaTotal').value, correct: document.getElementById('mockMatematicaCorrect').value },
+            naturezas: { total: document.getElementById('mockNaturezasTotal').value, correct: document.getElementById('mockNaturezasCorrect').value }
+          }
+        });
+        if (!mock.name) return showToast('Dê um nome ao simulado.');
+        const index = state.mocks.findIndex(item => item.id === mock.id);
+        if (index >= 0) state.mocks[index] = mock; else state.mocks.push(mock);
+        saveState();
+        renderAll();
+        resetMockForm();
+        showToast(index >= 0 ? 'Simulado atualizado.' : 'Simulado salvo.');
+      });
+
+      document.getElementById('resetRecordBtn').addEventListener('click', resetRecordForm);
+      document.getElementById('resetEssayBtn').addEventListener('click', resetEssayForm);
+      document.getElementById('resetMockBtn').addEventListener('click', resetMockForm);
+      document.getElementById('cancelRecordEdit').addEventListener('click', resetRecordForm);
+      document.getElementById('cancelEssayEdit').addEventListener('click', resetEssayForm);
+      document.getElementById('cancelMockEdit').addEventListener('click', resetMockForm);
+      document.getElementById('saveGoalsBtn').addEventListener('click', saveGoals);
+      document.getElementById('restoreGoalsBtn').addEventListener('click', restoreGoals);
+      document.getElementById('exportBtn').addEventListener('click', exportData);
+      document.getElementById('exportCsvBtn').addEventListener('click', exportCsvSummary);
+      document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
+      document.getElementById('importFile').addEventListener('change', event => importData(event.target.files?.[0]));
+      document.getElementById('installBtn').addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return showToast('Instalação não disponível neste ambiente.');
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        document.getElementById('installBtn').classList.add('hidden');
+      });
+
+      ['filterStart','filterEnd','filterSubject','filterOrigin','filterSearch'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderAll);
+        document.getElementById(id).addEventListener('change', renderAll);
+      });
+      document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+        document.getElementById('filterStart').value = '';
+        document.getElementById('filterEnd').value = '';
+        document.getElementById('filterSubject').value = 'Todas';
+        document.getElementById('filterOrigin').value = '';
+        document.getElementById('filterSearch').value = '';
+        renderAll();
+      });
+      document.querySelectorAll('.preset-btn').forEach(button => button.addEventListener('click', () => applyRange(button.dataset.range)));
+
+      document.getElementById('historico').addEventListener('click', event => {
+        const editRecordId = event.target.dataset.editRecord;
+        const deleteRecordId = event.target.dataset.delRecord;
+        const editEssayId = event.target.dataset.editEssay;
+        const deleteEssayId = event.target.dataset.delEssay;
+        const editMockId = event.target.dataset.editMock;
+        const deleteMockId = event.target.dataset.delMock;
+        if (editRecordId) editRecord(editRecordId);
+        if (deleteRecordId) deleteById('records', deleteRecordId, 'esse lançamento de questões');
+        if (editEssayId) editEssay(editEssayId);
+        if (deleteEssayId) deleteById('essays', deleteEssayId, 'essa redação');
+        if (editMockId) editMock(editMockId);
+        if (deleteMockId) deleteById('mocks', deleteMockId, 'esse simulado');
+      });
+
+      document.addEventListener('click', event => {
+        const menu = document.getElementById('quickMenu');
+        const menuShell = event.target.closest('.menu-shell');
+        if (!menuShell && menu && !menu.classList.contains('hidden')) closeQuickMenu();
+      });
+
+      window.addEventListener('resize', () => renderDashboard());
+    }
+
+    function init() {
+      setOptions();
+      document.getElementById('regDate').value = today();
+      document.getElementById('essayDate').value = today();
+      document.getElementById('mockDate').value = today();
+      ['essayC1','essayC2','essayC3','essayC4','essayC5'].forEach(id => document.getElementById(id).value = 0);
+      updateRecordErrors();
+      updateEssayTotal();
+      ['mockHumanas','mockLinguagens','mockMatematica','mockNaturezas'].forEach(updateMockErrors);
+      bindEvents();
+      renderSettingsPanel();
+      renderAll();
+      registerPwa();
+      bootSupabaseSync();
+    }
+
+    init();
+  </script>
+</body>
+</html>
